@@ -40,7 +40,7 @@ function reducer(state, action) {
  * При flags.optimistic интерфейс меняется сразу, запрос идёт «в фоне», а при
  * ошибке изменение откатывается; иначе интерфейс ждёт ответа сервера.
  */
-export function useTasksList({ q, status, limit, offset }) {
+export function useTasksList({ q, status, contextId, projectId, limit, offset }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [reloadKey, setReloadKey] = useState(0);
   const itemsRef = useRef(state.items);
@@ -51,7 +51,7 @@ export function useTasksList({ q, status, limit, offset }) {
     const controller = new AbortController();
     dispatch({ type: 'load' });
     tasksApi
-      .listTasks({ q, status, limit, offset }, controller.signal)
+      .listTasks({ q, status, contextId, projectId, limit, offset }, controller.signal)
       .then((page) => dispatch({ type: 'loaded', page }))
       .catch((error) => {
         if (!isCancelled(error)) {
@@ -59,7 +59,7 @@ export function useTasksList({ q, status, limit, offset }) {
         }
       });
     return () => controller.abort(); // устаревший запрос отменяется, ответы не «перегоняют» друг друга
-  }, [q, status, limit, offset, reloadKey]);
+  }, [q, status, contextId, projectId, limit, offset, reloadKey]);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
   const fail = useCallback((error) => dispatch({ type: 'mutationFailed', error: normalizeError(error) }), []);
@@ -67,10 +67,10 @@ export function useTasksList({ q, status, limit, offset }) {
   const create = useCallback(
     async (title) => {
       const payload = { title };
-      // Новая задача всегда попадает во «Входящие»: при активном поиске или
-      // фильтре статуса (кроме inbox) в текущий список её не вставляем,
-      // вместо этого показываем заметку со ссылкой на /inbox.
-      const filtered = Boolean(q) || (Boolean(status) && status !== 'inbox');
+      // Новая задача всегда попадает во «Входящие»: при активном поиске, фильтре
+      // статуса (кроме inbox), контекста или проекта в текущий список её не
+      // вставляем — вместо этого показываем заметку со ссылкой на /inbox.
+      const filtered = Boolean(q) || Boolean(contextId) || Boolean(projectId) || (Boolean(status) && status !== 'inbox');
       const notifyInbox = () => dispatch({ type: 'inboxNotice', notice: 'Задача добавлена во входящие' });
       if (!flags.optimistic) {
         try {
@@ -106,7 +106,7 @@ export function useTasksList({ q, status, limit, offset }) {
         return false;
       }
     },
-    [fail, q, status],
+    [fail, q, status, contextId, projectId],
   );
 
   const remove = useCallback(

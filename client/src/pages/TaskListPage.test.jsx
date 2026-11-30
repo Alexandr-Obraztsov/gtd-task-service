@@ -3,7 +3,7 @@ import { renderWithProviders } from '../test/render';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CanceledError } from 'axios';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import TaskListPage from './TaskListPage';
 
 const mocks = vi.hoisted(() => ({
@@ -12,10 +12,12 @@ const mocks = vi.hoisted(() => ({
   deleteTask: vi.fn(),
   patchTask: vi.fn(),
   listContexts: vi.fn(),
+  listProjects: vi.fn(),
 }));
 
 vi.mock('../api/tasks', () => ({ listTasks: mocks.listTasks, createTask: mocks.createTask, deleteTask: mocks.deleteTask, patchTask: mocks.patchTask }));
 vi.mock('../api/contexts', () => ({ listContexts: mocks.listContexts }));
+vi.mock('../api/projects', () => ({ listProjects: mocks.listProjects }));
 
 // Debounce покрыт собственным тестом хука; здесь поиск проверяем без задержки.
 vi.mock('../hooks/useDebouncedValue', () => ({
@@ -25,15 +27,29 @@ vi.mock('../hooks/useDebouncedValue', () => ({
 const PAGE = {
   items: [
     { id: 1, title: 'Первая задача', notes: '', status: 'inbox', dueDate: null, contextId: 3 },
-    { id: 2, title: 'Вторая задача', notes: '', status: 'next', dueDate: null, contextId: null },
+    { id: 2, title: 'Вторая задача', notes: '', status: 'next', dueDate: null, contextId: null, projectId: 7 },
   ],
   total: 2,
 };
 
+// Проба URL: показывает текущую строку запроса, чтобы тесты проверяли синхронизацию фильтров.
+function SearchProbe() {
+  const { search } = useLocation();
+  return <span data-testid="route-search">{search}</span>;
+}
+
 function renderList(route = '/tasks', { user } = {}) {
   return renderWithProviders(
     <Routes>
-      <Route path="/tasks" element={<TaskListPage />} />
+      <Route
+        path="/tasks"
+        element={
+          <>
+            <SearchProbe />
+            <TaskListPage />
+          </>
+        }
+      />
       <Route path="/tasks/new" element={<div>страница-новой-задачи</div>} />
     </Routes>,
     { route, user },
@@ -54,6 +70,7 @@ beforeEach(() => {
   mocks.deleteTask.mockReset().mockResolvedValue();
   mocks.patchTask.mockReset();
   mocks.listContexts.mockReset().mockResolvedValue([{ id: 3, name: 'Дом' }]);
+  mocks.listProjects.mockReset().mockResolvedValue({ items: [{ id: 7, name: 'Проект А' }], total: 1 });
 });
 
 test('tasks-new-task-link — ведёт на форму новой задачи', async () => {
@@ -158,10 +175,10 @@ test('tasks-contexts-retry — ошибка загрузки контексто�
   mocks.listContexts.mockReset().mockRejectedValueOnce(new Error('сеть недоступна')).mockResolvedValue([{ id: 3, name: 'Дом' }]);
   renderList();
   expect(await screen.findByTestId('tasks-contexts-error')).toHaveTextContent('Не удалось загрузить контексты.');
-  expect(screen.queryByText('Дом')).not.toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'Дом' })).not.toBeInTheDocument();
 
   await user.click(screen.getByTestId('tasks-contexts-retry'));
-  expect(await screen.findByText('Дом')).toBeInTheDocument();
+  expect(await screen.findByRole('option', { name: 'Дом' })).toBeInTheDocument();
   expect(screen.queryByTestId('tasks-contexts-error')).not.toBeInTheDocument();
 });
 
@@ -301,7 +318,7 @@ test('ошибка загрузки — сообщение и «Повторит
 
 test('имена контекстов подставляются в строки списка', async () => {
   renderList();
-  expect(await screen.findByText('Дом')).toBeInTheDocument();
+  expect(await screen.findByTestId('task-item-context')).toHaveTextContent('Дом');
 });
 
 test('удаление из списка администратором требует подтверждения: «Отмена» не удаляет, «Подтвердить» удаляет', async () => {
@@ -324,4 +341,105 @@ test('удаление из списка администратором треб
   await user.click(await screen.findByTestId('confirm-ok'));
   await waitFor(() => expect(mocks.deleteTask).toHaveBeenCalledWith(1));
   await waitFor(() => expect(screen.queryByText('Первая задача')).not.toBeInTheDocument());
+});
+
+describe('синхронизация фильтров с параметрами URL', () => {
+  test('пресет навигации ?status=next — список фильтруется, select показывает статус', async () => {
+    renderList('/tasks?status=next');
+    await screen.findByText('Первая задача');
+    expect(mocks.listTasks).toHaveBeenCalledWith(expect.objectContaining({ status: 'next', offset: 0 }), expect.anything());
+    expect(screen.getByTestId('tasks-status-filter')).toHaveValue('next');
+    expect(screen.getByTestId('route-search')).toHaveTextContent('status=next');
+  });
+
+  test('пресет ?q=вторая — поле поиска заполнено значением из URL, список отфильтрован', async () => {
+    renderList('/tasks?q=вторая');
+    await screen.findByText('Вторая задача');
+    expect(screen.getByTestId('tasks-search-input')).toHaveValue('вторая');
+    expect(mocks.listTasks).toHaveBeenCalledWith(expect.objectContaining({ q: 'вторая', offset: 0 }), expect.anything());
+  });
+
+  test('?page=2 — загружается третья страница (offset 40), пагинация показывает страницу 3', async () => {
+    mocks.listTasks.mockReset().mockImplementation(listTasksPage({ ...PAGE, total: 100 }));
+    renderList('/tasks?page=2');
+    await screen.findByText('Первая задача');
+    expect(mocks.listTasks).toHaveBeenCalledWith(expect.objectContaining({ offset: 40 }), expect.anything());
+    expect(screen.getByText('Страница 3 из 5')).toBeInTheDocument();
+  });
+
+  test('tasks-context-filter — выбор контекста пишет contextId в URL и перезапрашивает список', async () => {
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByText('Первая задача');
+    await user.selectOptions(screen.getByTestId('tasks-context-filter'), '3');
+    await waitFor(() => expect(mocks.listTasks).toHaveBeenLastCalledWith(expect.objectContaining({ contextId: 3, offset: 0 }), expect.anything()));
+    expect(screen.getByTestId('route-search')).toHaveTextContent('contextId=3');
+    expect(screen.getByTestId('tasks-context-filter')).toHaveValue('3');
+  });
+
+  test('tasks-project-filter — выбор проекта пишет projectId в URL и перезапрашивает список', async () => {
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByText('Первая задача');
+    await user.selectOptions(screen.getByTestId('tasks-project-filter'), '7');
+    await waitFor(() => expect(mocks.listTasks).toHaveBeenLastCalledWith(expect.objectContaining({ projectId: 7, offset: 0 }), expect.anything()));
+    expect(screen.getByTestId('route-search')).toHaveTextContent('projectId=7');
+    expect(screen.getByTestId('tasks-project-filter')).toHaveValue('7');
+  });
+
+  test('смена фильтра сбрасывает страницу: со второй страницы на первую', async () => {
+    const user = userEvent.setup();
+    mocks.listTasks.mockReset().mockImplementation(listTasksPage({ ...PAGE, total: 45 }));
+    renderList('/tasks?page=1');
+    await screen.findByText('Первая задача');
+    expect(screen.getByText('Страница 2 из 3')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('tasks-status-filter'), { target: { value: 'next' } });
+    await waitFor(() => expect(mocks.listTasks).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'next', offset: 0 }), expect.anything()));
+    expect(screen.getByText('Страница 1 из 3')).toBeInTheDocument();
+    expect(screen.getByTestId('route-search').textContent).not.toContain('page=');
+  });
+
+  test('сброс фильтра статуса убирает status из URL', async () => {
+    const user = userEvent.setup();
+    renderList('/tasks?status=next');
+    await screen.findByText('Первая задача');
+    fireEvent.change(screen.getByTestId('tasks-status-filter'), { target: { value: '' } });
+    await waitFor(() => expect(mocks.listTasks).toHaveBeenLastCalledWith(expect.objectContaining({ status: '', offset: 0 }), expect.anything()));
+    expect(screen.getByTestId('route-search').textContent).not.toContain('status');
+  });
+});
+
+describe('проекты и просрочка в списке', () => {
+  test('имя проекта подставляется в строку, ссылка ведёт на карточку проекта', async () => {
+    renderList();
+    const link = await screen.findByTestId('task-item-project');
+    expect(link).toHaveTextContent('Проект А');
+    expect(link).toHaveAttribute('href', '/projects/7');
+  });
+
+  test('task-item-overdue — просроченная задача в списке помечена и подписана датой', async () => {
+    const overduePage = {
+      items: [{ id: 3, title: 'Просрочка', notes: '', status: 'next', dueDate: '2000-01-01T10:00:00.000Z', contextId: null }],
+      total: 1,
+    };
+    mocks.listTasks.mockReset().mockImplementation(listTasksPage(overduePage));
+    renderList();
+    expect(await screen.findByText('Просрочка')).toBeInTheDocument();
+    expect(screen.getByTestId('task-item-overdue')).toHaveTextContent('Просрочено:');
+    const row = screen.getByText('Просрочка').closest('li');
+    expect(row).toHaveClass('task-item--overdue');
+  });
+
+  test('tasks-projects-retry — ошибка загрузки проектов показывается, повтор загружает их заново', async () => {
+    const user = userEvent.setup();
+    mocks.listProjects.mockReset().mockRejectedValueOnce(new Error('сеть недоступна')).mockResolvedValue({ items: [{ id: 7, name: 'Проект А' }], total: 1 });
+    renderList();
+    expect(await screen.findByTestId('tasks-projects-error')).toHaveTextContent('Не удалось загрузить проекты.');
+    expect(screen.queryByRole('option', { name: 'Проект А' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId('tasks-projects-retry'));
+    expect(await screen.findByRole('option', { name: 'Проект А' })).toBeInTheDocument();
+    expect(screen.queryByTestId('tasks-projects-error')).not.toBeInTheDocument();
+  });
 });

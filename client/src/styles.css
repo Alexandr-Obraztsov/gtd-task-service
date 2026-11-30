@@ -75,17 +75,30 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #bac8ff; border-c
 }
 .task-item.is-pending { opacity: 0.6; }
 .task-item.is-done .task-title { text-decoration: line-through; color: var(--muted); }
+/* Просроченная задача: срок прошёл, задача не завершена. */
+.task-item--overdue { border-color: #f1b5b5; background: var(--danger-bg); }
+.task-item--overdue .task-title { color: var(--danger); }
+.overdue { color: var(--danger); font-weight: 600; }
 .task-main { flex: 1; min-width: 0; }
 .task-title { font-weight: 600; text-decoration: none; color: var(--text); overflow-wrap: anywhere; }
 a.task-title:hover { color: var(--primary); }
 .task-meta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; font-size: 0.82rem; color: var(--muted); }
-.context { color: var(--primary); }
+.context, .project { color: var(--primary); }
+.waiting-for { color: #8a6d00; }
 
 .badge { padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; background: #e9ecef; color: #343a40; }
 .badge-next { background: #d0ebff; color: #1864ab; }
 .badge-waiting { background: #fff3bf; color: #8a6d00; }
 .badge-scheduled { background: #e5dbff; color: #5f3dc4; }
 .badge-done { background: #d3f9d8; color: #2b8a3e; }
+.badge-overdue { background: #ffe3e3; color: var(--danger); margin-left: 8px; }
+
+/* Разбор входящих: панель действий под задачей. */
+.inbox-row { align-items: flex-start; flex-direction: column; gap: 8px; }
+.inbox-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.inbox-actions select { width: auto; padding: 4px 8px; font-size: 0.85rem; }
+.inbox-process { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.inbox-process input { width: auto; flex: 1; min-width: 220px; padding: 6px 8px; }
 
 .state { padding: 20px; border-radius: 10px; text-align: center; background: var(--surface); border: 1px dashed var(--border); margin: 12px 0; }
 .state p { color: var(--muted); margin: 6px 0 12px; }

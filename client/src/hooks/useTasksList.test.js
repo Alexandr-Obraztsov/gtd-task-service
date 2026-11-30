@@ -215,6 +215,28 @@ describe('создание при активных фильтрах', () => {
     expect(mocks.createTask).toHaveBeenCalledWith({ title: 'Новая' }); // но на сервере создана
   });
 
+  test('фильтр контекста передаётся в запрос и подавляет вставку новой задачи', async () => {
+    const { result } = renderHook(() => useTasksList({ ...QUERY, contextId: 3 }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(mocks.listTasks).toHaveBeenCalledWith(expect.objectContaining({ contextId: 3, status: '', offset: 0 }), expect.anything());
+    act(() => {
+      result.current.create('Новая');
+    });
+    await waitFor(() => expect(result.current.inboxNotice).toBe('Задача добавлена во входящие'));
+    expect(result.current.items.map((task) => task.id)).toEqual([1, 2]);
+  });
+
+  test('фильтр проекта передаётся в запрос и подавляет вставку новой задачи', async () => {
+    const { result } = renderHook(() => useTasksList({ ...QUERY, projectId: 7 }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(mocks.listTasks).toHaveBeenCalledWith(expect.objectContaining({ projectId: 7, status: '', offset: 0 }), expect.anything());
+    act(() => {
+      result.current.create('Новая');
+    });
+    await waitFor(() => expect(result.current.inboxNotice).toBe('Задача добавлена во входящие'));
+    expect(result.current.items.map((task) => task.id)).toEqual([1, 2]);
+  });
+
   test('активный поиск: задача не вставляется в список, показана заметка о входящих', async () => {
     const { result } = renderHook(() => useTasksList({ ...QUERY, q: 'вторая' }));
     await waitFor(() => expect(result.current.loading).toBe(false));

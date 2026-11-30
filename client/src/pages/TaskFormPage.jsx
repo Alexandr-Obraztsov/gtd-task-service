@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { listContexts } from '../api/contexts';
+import { listProjects } from '../api/projects';
 import { fieldErrors, isCancelled, normalizeError } from '../api/errors';
 import { createTask, getTask, replaceTask } from '../api/tasks';
 import { ErrorMessage, Spinner } from '../components/Feedback';
 import { STATUS_LABELS, STATUS_VALUES, fromInputValue, toInputValue } from '../utils/format';
 
-const EMPTY_FORM = { title: '', notes: '', status: 'inbox', dueDate: '', remindAt: '', contextId: '' };
+const EMPTY_FORM = { title: '', notes: '', status: 'inbox', dueDate: '', remindAt: '', contextId: '', projectId: '', waitingFor: '' };
 
 function validate(form) {
   const errors = {};
   if (!form.title.trim()) errors.title = 'Введите название задачи';
   if (form.notes.length > 2000) errors.notes = 'Не более 2000 символов';
+  if (form.waitingFor.length > 200) errors.waitingFor = 'Не более 200 символов';
   if (form.status === 'scheduled' && !form.dueDate) errors.dueDate = 'Для статуса «Запланировано» нужен срок';
   if (form.remindAt && form.dueDate && new Date(form.remindAt) >= new Date(form.dueDate)) {
     errors.remindAt = 'Напоминание должно быть раньше срока';
@@ -27,6 +29,8 @@ function toPayload(form) {
     dueDate: fromInputValue(form.dueDate),
     remindAt: fromInputValue(form.remindAt),
     contextId: form.contextId === '' ? null : Number(form.contextId),
+    projectId: form.projectId === '' ? null : Number(form.projectId),
+    waitingFor: form.waitingFor.trim() === '' ? null : form.waitingFor.trim(),
   };
 }
 
@@ -38,6 +42,8 @@ function toForm(task) {
     dueDate: toInputValue(task.dueDate),
     remindAt: toInputValue(task.remindAt),
     contextId: task.contextId == null ? '' : String(task.contextId),
+    projectId: task.projectId == null ? '' : String(task.projectId),
+    waitingFor: task.waitingFor ?? '',
   };
 }
 
@@ -45,10 +51,14 @@ export default function TaskFormPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [searchParams] = useSearchParams();
+  const [form, setForm] = useState(() => ({ ...EMPTY_FORM, projectId: searchParams.get('projectId') ?? '' }));
   const [contexts, setContexts] = useState([]);
   const [contextsFailed, setContextsFailed] = useState(false);
   const [contextsKey, setContextsKey] = useState(0);
+  const [projects, setProjects] = useState([]);
+  const [projectsFailed, setProjectsFailed] = useState(false);
+  const [projectsKey, setProjectsKey] = useState(0);
   const [loading, setLoading] = useState(isEdit);
   const [loadError, setLoadError] = useState(null);
   const [errors, setErrors] = useState({});
@@ -67,6 +77,19 @@ export default function TaskFormPage() {
       });
     return () => controller.abort();
   }, [contextsKey]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listProjects({ limit: 100 }, controller.signal)
+      .then((result) => {
+        setProjects(result.items);
+        setProjectsFailed(false);
+      })
+      .catch((error) => {
+        if (!isCancelled(error)) setProjectsFailed(true);
+      });
+    return () => controller.abort();
+  }, [projectsKey]);
 
   useEffect(() => {
     if (!isEdit) return undefined;
@@ -156,10 +179,45 @@ export default function TaskFormPage() {
         </label>
       </div>
 
+      <div className="form-row">
+        <label>
+          Проект
+          <select name="projectId" value={form.projectId} onChange={handleChange} data-testid="task-form-project">
+            <option value="">Без проекта</option>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Ждём (кого или чего)
+          <input
+            name="waitingFor"
+            value={form.waitingFor}
+            maxLength={200}
+            placeholder="Например: Ивана, ответ подрядчика…"
+            onChange={handleChange}
+            data-testid="task-form-waiting-for"
+          />
+          {errors.waitingFor && <span className="field-error">{errors.waitingFor}</span>}
+        </label>
+      </div>
+
       {contextsFailed && (
         <div className="state state-error" role="alert" data-testid="task-form-contexts-error">
           <span>Не удалось загрузить контексты.</span>{' '}
           <button type="button" className="btn btn-small" onClick={() => setContextsKey((key) => key + 1)} data-testid="task-form-contexts-retry">
+            Повторить
+          </button>
+        </div>
+      )}
+
+      {projectsFailed && (
+        <div className="state state-error" role="alert" data-testid="task-form-projects-error">
+          <span>Не удалось загрузить проекты.</span>{' '}
+          <button type="button" className="btn btn-small" onClick={() => setProjectsKey((key) => key + 1)} data-testid="task-form-projects-retry">
             Повторить
           </button>
         </div>

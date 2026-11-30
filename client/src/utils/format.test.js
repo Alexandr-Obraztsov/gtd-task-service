@@ -1,5 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { STATUS_LABELS, STATUS_VALUES, formatDate, fromInputValue, toInputValue } from './format';
+import {
+  PROJECT_STATUS_LABELS,
+  PROJECT_STATUS_VALUES,
+  STATUS_LABELS,
+  STATUS_VALUES,
+  formatDate,
+  formatDateTime,
+  fromInputValue,
+  toInputValue,
+} from './format';
 
 describe('статусы', () => {
   test('шесть статусов GTD с русскими подписями', () => {
@@ -10,6 +19,37 @@ describe('статусы', () => {
     expect(STATUS_LABELS.scheduled).toBe('Запланировано');
     expect(STATUS_LABELS.someday).toBe('Когда-нибудь');
     expect(STATUS_LABELS.done).toBe('Готово');
+  });
+});
+
+describe('статусы проекта', () => {
+  test('три статуса проекта с русскими подписями', () => {
+    expect(PROJECT_STATUS_VALUES).toEqual(['active', 'someday', 'done']);
+    expect(PROJECT_STATUS_LABELS.active).toBe('Активен');
+    expect(PROJECT_STATUS_LABELS.someday).toBe('Когда-нибудь');
+    expect(PROJECT_STATUS_LABELS.done).toBe('Завершён');
+  });
+});
+
+describe('formatDateTime', () => {
+  test('пустое значение — тире', () => {
+    expect(formatDateTime(null)).toBe('—');
+    expect(formatDateTime(undefined)).toBe('—');
+    expect(formatDateTime('')).toBe('—');
+  });
+
+  test('дата со временем форматируется в русской локали', () => {
+    const iso = new Date(2026, 4, 15, 10, 30).toISOString();
+    const formatted = formatDateTime(iso);
+    expect(formatted).not.toBe('—');
+    expect(formatted).toMatch(/2026/);
+    expect(formatted).toMatch(/15/);
+    expect(formatted).toMatch(/10/); // время присутствует
+  });
+
+  test('formatDate показывает тот же формат даты со временем', () => {
+    const iso = new Date(2026, 4, 15, 10, 30).toISOString();
+    expect(formatDate(iso)).toBe(formatDateTime(iso));
   });
 });
 

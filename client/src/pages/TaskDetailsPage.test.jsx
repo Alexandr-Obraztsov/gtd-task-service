@@ -9,19 +9,25 @@ const mocks = vi.hoisted(() => ({
   getTask: vi.fn(),
   deleteTask: vi.fn(),
   listContexts: vi.fn(),
+  listProjects: vi.fn(),
 }));
 
 vi.mock('../api/tasks', () => ({ getTask: mocks.getTask, deleteTask: mocks.deleteTask }));
 vi.mock('../api/contexts', () => ({ listContexts: mocks.listContexts }));
+vi.mock('../api/projects', () => ({ listProjects: mocks.listProjects }));
 
+// Срок в будущем: обычная задача не просрочена.
 const TASK = {
   id: 5,
   title: 'Задача пять',
   notes: 'Текст заметок',
   status: 'next',
-  dueDate: '2026-06-01T10:00:00.000Z',
-  remindAt: '2026-05-31T09:00:00.000Z',
+  dueDate: '2100-06-01T10:00:00.000Z',
+  remindAt: '2100-05-31T09:00:00.000Z',
   contextId: 3,
+  projectId: 7,
+  waitingFor: 'Ивана',
+  completedAt: null,
   createdAt: '2026-05-01T08:00:00.000Z',
   updatedAt: '2026-05-02T08:00:00.000Z',
 };
@@ -44,6 +50,7 @@ function errorWith(status, code = 'NOT_FOUND', message = 'Задача не на
 beforeEach(() => {
   mocks.getTask.mockReset().mockResolvedValue(TASK);
   mocks.listContexts.mockReset().mockResolvedValue([{ id: 3, name: 'Дом' }]);
+  mocks.listProjects.mockReset().mockResolvedValue({ items: [{ id: 7, name: 'Проект А' }], total: 1 });
   mocks.deleteTask.mockReset().mockResolvedValue();
 });
 
@@ -155,6 +162,76 @@ test('карточка показывает заметки, имя контек�
   expect(screen.getByText('Текст заметок')).toBeInTheDocument();
   expect(screen.getByText('Дом')).toBeInTheDocument();
   expect(screen.getByText('Следующие')).toBeInTheDocument();
+});
+
+describe('проект, ожидание, выполнение и просрочка в карточке', () => {
+  test('task-details-project — ссылка на карточку проекта с именем', async () => {
+    renderDetails({ id: 2, email: 'user@gtd.local', role: 'user' });
+    const link = await screen.findByTestId('task-details-project');
+    expect(link).toHaveAttribute('href', '/projects/7');
+    expect(link).toHaveTextContent('Проект А');
+  });
+
+  test('task-details-project — без проекта в карточке прочерк', async () => {
+    mocks.getTask.mockReset().mockResolvedValue({ ...TASK, projectId: null });
+    renderDetails({ id: 2, email: 'user@gtd.local', role: 'user' });
+    await screen.findByText('Задача пять');
+    expect(screen.queryByTestId('task-details-project')).not.toBeInTheDocument();
+    const projectRow = screen.getByText('Проект').nextElementSibling;
+    expect(projectRow).toHaveTextContent('—');
+  });
+
+  test('task-details-project — без загруженного имени проекта показывается резервная подпись', async () => {
+    mocks.listProjects.mockReset().mockResolvedValue({ items: [], total: 0 });
+    renderDetails({ id: 2, email: 'user@gtd.local', role: 'user' });
+    const link = await screen.findByTestId('task-details-project');
+    expect(link).toHaveTextContent('Проект #7');
+    expect(link).toHaveAttribute('href', '/projects/7');
+  });
+
+  test('task-details-waiting — «Ждём» показывает waitingFor, пустое поле — прочерк', async () => {
+    const first = renderDetails({ id: 2, email: 'user@gtd.local', role: 'user' });
+    expect(await screen.findByTestId('task-details-waiting')).toHaveTextContent('Ивана');
+    first.unmount();
+
+    mocks.getTask.mockReset().mockResolvedValue({ ...TASK, waitingFor: null });
+    renderDetails({ id: 2, email: 'user@gtd.local', role: 'user' });
+    expect(await screen.findByTestId('task-details-waiting')).toHaveTextContent('—');
+  });
+
+  test('task-details-completed — «Выполнено» показывает дату завершения, без неё — прочерк', async () => {
+    const completedAt = new Date(2026, 10, 20, 15, 45).toISOString();
+    mocks.getTask.mockReset().mockResolvedValue({ ...TASK, status: 'done', completedAt });
+    const first = renderDetails({ id: 2, email: 'user@gtd.local', role: 'user' });
+    expect(await screen.findByTestId('task-details-completed')).toHaveTextContent('2026');
+    first.unmount();
+
+    mocks.getTask.mockReset().mockResolvedValue({ ...TASK, completedAt: null });
+    renderDetails({ id: 2, email: 'user@gtd.local', role: 'user' });
+    expect(await screen.findByTestId('task-details-completed')).toHaveTextContent('—');
+  });
+
+  test('task-details-overdue — незавершённая задача с прошлым сроком помечена датой просрочки', async () => {
+    mocks.getTask.mockReset().mockResolvedValue({ ...TASK, dueDate: '2000-01-01T10:00:00.000Z' });
+    renderDetails({ id: 2, email: 'user@gtd.local', role: 'user' });
+    const badge = await screen.findByTestId('task-details-overdue');
+    expect(badge).toHaveTextContent('Просрочено:');
+    expect(badge).toHaveTextContent('2000');
+  });
+
+  test('task-details-overdue — выполненная задача не помечается просроченной', async () => {
+    const completedAt = new Date(2026, 10, 20, 15, 45).toISOString();
+    mocks.getTask.mockReset().mockResolvedValue({ ...TASK, status: 'done', dueDate: '2000-01-01T10:00:00.000Z', completedAt });
+    renderDetails({ id: 2, email: 'user@gtd.local', role: 'user' });
+    await screen.findByTestId('task-details-completed');
+    expect(screen.queryByTestId('task-details-overdue')).not.toBeInTheDocument();
+  });
+
+  test('task-details-overdue — будущий срок не помечается', async () => {
+    renderDetails({ id: 2, email: 'user@gtd.local', role: 'user' });
+    await screen.findByText('Задача пять');
+    expect(screen.queryByTestId('task-details-overdue')).not.toBeInTheDocument();
+  });
 });
 
 test('загрузка — спиннер «Загружаем задачу…»', () => {

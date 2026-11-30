@@ -4,10 +4,17 @@ import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TaskItem } from './TaskItem';
 
-const TASK = { id: 5, title: 'Написать отчёт', notes: '', status: 'inbox', dueDate: '2026-06-01T10:00:00.000Z', contextId: null };
+// Срок в будущем: обычная незавершённая задача не просрочена.
+const TASK = { id: 5, title: 'Написать отчёт', notes: '', status: 'inbox', dueDate: '2100-06-01T10:00:00.000Z', contextId: null };
+// Срок в прошлом: при статусе не done задача просрочена.
+const PAST_DUE = '2000-01-01T10:00:00.000Z';
 
-function renderItem(task = TASK, { canDelete = true, onToggle = vi.fn(), onRemove = vi.fn() } = {}) {
-  return { onToggle, onRemove, ...renderWithProviders(<ul><TaskItem task={task} contextName={null} canDelete={canDelete} onToggle={onToggle} onRemove={onRemove} /></ul>) };
+function renderItem(task = TASK, { canDelete = true, onToggle = vi.fn(), onRemove = vi.fn(), contextName = null, projectName = null } = {}) {
+  return {
+    onToggle,
+    onRemove,
+    ...renderWithProviders(<ul><TaskItem task={task} contextName={contextName} projectName={projectName} canDelete={canDelete} onToggle={onToggle} onRemove={onRemove} /></ul>),
+  };
 }
 
 test('task-item-toggle — чекбокс переключает задачу: onToggle получает id', async () => {
@@ -108,4 +115,76 @@ test('строка показывает статус словами и срок'
   renderItem();
   expect(screen.getByText('Входящие')).toBeInTheDocument();
   expect(screen.getByText(/срок:/)).toBeInTheDocument();
+});
+
+describe('просрочка', () => {
+  test('task-item-overdue — незавершённая задача с прошлым сроком: класс task-item--overdue и подпись «Просрочено: <дата>»', () => {
+    const { container } = renderItem({ ...TASK, dueDate: PAST_DUE });
+    expect(screen.getByTestId('task-item-overdue')).toHaveTextContent('Просрочено:');
+    expect(screen.getByTestId('task-item-overdue')).toHaveTextContent('2000');
+    expect(container.querySelector('li.task-item')).toHaveClass('task-item--overdue');
+  });
+
+  test('выполненная задача не помечается просроченной, даже если срок прошёл', () => {
+    renderItem({ ...TASK, dueDate: PAST_DUE, status: 'done' });
+    expect(screen.queryByTestId('task-item-overdue')).not.toBeInTheDocument();
+  });
+
+  test('задача с будущим сроком не помечается просроченной', () => {
+    renderItem(TASK);
+    expect(screen.queryByTestId('task-item-overdue')).not.toBeInTheDocument();
+  });
+
+  test('задача без срока не помечается просроченной', () => {
+    renderItem({ ...TASK, dueDate: null });
+    expect(screen.queryByTestId('task-item-overdue')).not.toBeInTheDocument();
+  });
+});
+
+describe('контекст и проект в строке', () => {
+  test('task-item-context — ссылка на фильтр задач по контексту с именем', () => {
+    renderItem({ ...TASK, contextId: 3 }, { contextName: 'Дом' });
+    const link = screen.getByTestId('task-item-context');
+    expect(link).toHaveAttribute('href', '/tasks?contextId=3');
+    expect(link).toHaveTextContent('Дом');
+  });
+
+  test('task-item-context — без загруженного имени показывается резервная подпись', () => {
+    renderItem({ ...TASK, contextId: 3 }, { contextName: null });
+    expect(screen.getByTestId('task-item-context')).toHaveTextContent('Контекст #3');
+  });
+
+  test('task-item-context — у задачи без контекста ссылки нет', () => {
+    renderItem(TASK);
+    expect(screen.queryByTestId('task-item-context')).not.toBeInTheDocument();
+  });
+
+  test('task-item-project — ссылка на карточку проекта с именем', () => {
+    renderItem({ ...TASK, projectId: 7 }, { projectName: 'Переезд' });
+    const link = screen.getByTestId('task-item-project');
+    expect(link).toHaveAttribute('href', '/projects/7');
+    expect(link).toHaveTextContent('Переезд');
+  });
+
+  test('task-item-project — без загруженного имени показывается резервная подпись', () => {
+    renderItem({ ...TASK, projectId: 7 }, { projectName: null });
+    expect(screen.getByTestId('task-item-project')).toHaveTextContent('Проект #7');
+  });
+
+  test('task-item-project — у задачи без проекта ссылки нет', () => {
+    renderItem(TASK);
+    expect(screen.queryByTestId('task-item-project')).not.toBeInTheDocument();
+  });
+});
+
+describe('ожидание', () => {
+  test('task-item-waiting — «Ждём: <кого>» для задачи со waitingFor', () => {
+    renderItem({ ...TASK, status: 'waiting', waitingFor: 'Ивана' });
+    expect(screen.getByTestId('task-item-waiting')).toHaveTextContent('Ждём: Ивана');
+  });
+
+  test('task-item-waiting — у задачи без waitingFor подписи нет', () => {
+    renderItem(TASK);
+    expect(screen.queryByTestId('task-item-waiting')).not.toBeInTheDocument();
+  });
 });

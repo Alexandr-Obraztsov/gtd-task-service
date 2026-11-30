@@ -1,34 +1,71 @@
 import { Profiler, useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { listContexts } from '../api/contexts';
+import { listProjects } from '../api/projects';
 import { isCancelled } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { EmptyState, ErrorMessage, Spinner } from '../components/Feedback';
+import { TaskFilters } from '../components/TaskFilters';
 import { TaskItem } from '../components/TaskItem';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useTasksList } from '../hooks/useTasksList';
 import { DEBOUNCE_MS, flags } from '../perf/flags';
 import { onProfilerRender } from '../perf/stats';
-import { STATUS_LABELS, STATUS_VALUES } from '../utils/format';
 
 const PAGE_SIZE = 20;
 
 export default function TaskListPage() {
   const { user } = useAuth();
-  const [searchInput, setSearchInput] = useState('');
-  const [status, setStatus] = useState('');
-  const [page, setPage] = useState(0);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Фильтры живут в параметрах URL: пресеты навигации (?status=next), ссылки
+  // из строк списка (?contextId=) и кнопка «назад» работают без лишнего состояния.
+  // В URL всё — строки: идентификаторы переводятся в числа для запроса к API.
+  const status = searchParams.get('status') ?? '';
+  const contextIdParam = searchParams.get('contextId') ?? '';
+  const projectIdParam = searchParams.get('projectId') ?? '';
+  const q = searchParams.get('q') ?? '';
+  const page = Math.max(0, Number.parseInt(searchParams.get('page') ?? '', 10) || 0);
+  const contextId = contextIdParam ? Number(contextIdParam) : null;
+  const projectId = projectIdParam ? Number(projectIdParam) : null;
+
+  const [searchInput, setSearchInput] = useState(q);
   const [draft, setDraft] = useState('');
   const [contexts, setContexts] = useState([]);
   const [contextsFailed, setContextsFailed] = useState(false);
   const [contextsKey, setContextsKey] = useState(0);
+  const [projects, setProjects] = useState([]);
+  const [projectsFailed, setProjectsFailed] = useState(false);
+  const [projectsKey, setProjectsKey] = useState(0);
 
   // Debounce: запрос уходит, когда пользователь 400 мс не печатает, а не на каждый символ.
   const debouncedSearch = useDebouncedValue(searchInput.trim(), DEBOUNCE_MS);
-  const q = flags.debounce ? debouncedSearch : searchInput.trim();
+  const effectiveQ = flags.debounce ? debouncedSearch : searchInput.trim();
+
+  // URL-строка поиска изменилась извне (переход по ссылке, «назад») — синхронизируем поле.
+  useEffect(() => {
+    setSearchInput(q);
+  }, [q]);
+
+  // Запись фильтра в URL; любой фильтр, кроме страницы, сбрасывает пагинацию.
+  const setFilter = useCallback(
+    (key, value) => {
+      const next = new URLSearchParams(searchParams);
+      if (value) next.set(key, value);
+      else next.delete(key);
+      next.delete('page');
+      setSearchParams(next, { replace: true }); // фильтры не засоряют историю навигации
+    },
+    [searchParams, setSearchParams],
+  );
+
+  // Отложенный поиск доехал до значения, отличного от URL, — записываем его туда.
+  useEffect(() => {
+    if (effectiveQ !== q) setFilter('q', effectiveQ);
+  }, [effectiveQ, q, setFilter]);
 
   const { items, total, loading, error, mutationError, inboxNotice, reload, create, remove, toggleDone, dismissMutationError } =
-    useTasksList({ q, status, limit: PAGE_SIZE, offset: page * PAGE_SIZE });
+    useTasksList({ q: effectiveQ, status, contextId, projectId, limit: PAGE_SIZE, offset: page * PAGE_SIZE });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -43,17 +80,36 @@ export default function TaskListPage() {
     return () => controller.abort();
   }, [contextsKey]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    listProjects({ limit: 100 }, controller.signal)
+      .then((result) => {
+        setProjects(result.items);
+        setProjectsFailed(false);
+      })
+      .catch((loadError) => {
+        if (!isCancelled(loadError)) setProjectsFailed(true); // список задач работает и без имён проектов
+      });
+    return () => controller.abort();
+  }, [projectsKey]);
+
   // После удаления последней задачи на текущей странице возвращаемся на предыдущую,
   // чтобы вместо списка не остаться на пустой «Ничего не найдено».
   useEffect(() => {
     if (!loading && items.length === 0 && page > 0) {
-      setPage((current) => current - 1);
+      const next = new URLSearchParams(searchParams);
+      next.delete('page');
+      setSearchParams(next, { replace: true });
     }
-  }, [loading, items.length, page]);
+  }, [loading, items.length, page, searchParams, setSearchParams]);
 
   const contextNames = useMemo(
     () => Object.fromEntries(contexts.map((context) => [context.id, context.name])),
     [contexts],
+  );
+  const projectNames = useMemo(
+    () => Object.fromEntries(projects.map((project) => [project.id, project.name])),
+    [projects],
   );
 
   const handleCreate = useCallback(
@@ -69,16 +125,13 @@ export default function TaskListPage() {
 
   const canDelete = user.role === 'admin';
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const filtered = Boolean(q || status);
+  const filtered = Boolean(q || status || contextId || projectId);
 
-  function handleSearch(event) {
-    setSearchInput(event.target.value);
-    setPage(0);
-  }
-
-  function handleStatus(event) {
-    setStatus(event.target.value);
-    setPage(0);
+  function goToPage(nextPage) {
+    const next = new URLSearchParams(searchParams);
+    if (nextPage > 0) next.set('page', String(nextPage));
+    else next.delete('page');
+    setSearchParams(next, { replace: true });
   }
 
   let body;
@@ -105,6 +158,7 @@ export default function TaskListPage() {
               key={task.id}
               task={task}
               contextName={contextNames[task.contextId]}
+              projectName={projectNames[task.projectId]}
               canDelete={canDelete}
               onToggle={toggleDone}
               onRemove={remove}
@@ -157,6 +211,15 @@ export default function TaskListPage() {
         </div>
       )}
 
+      {projectsFailed && (
+        <div className="state state-error" role="alert" data-testid="tasks-projects-error">
+          <span>Не удалось загрузить проекты.</span>{' '}
+          <button type="button" className="btn btn-small" onClick={() => setProjectsKey((key) => key + 1)} data-testid="tasks-projects-retry">
+            Повторить
+          </button>
+        </div>
+      )}
+
       {mutationError && (
         <div className="state state-error" role="alert">
           <span>{mutationError.message}</span>
@@ -166,38 +229,32 @@ export default function TaskListPage() {
         </div>
       )}
 
-      <div className="filters">
-        <input
-          type="search"
-          value={searchInput}
-          maxLength={100}
-          placeholder="Поиск по названию…"
-          aria-label="Поиск по названию"
-          onChange={handleSearch}
-          data-testid="tasks-search-input"
-        />
-        <select value={status} onChange={handleStatus} aria-label="Фильтр по статусу" data-testid="tasks-status-filter">
-          <option value="">Все статусы</option>
-          {STATUS_VALUES.map((value) => (
-            <option key={value} value={value}>
-              {STATUS_LABELS[value]}
-            </option>
-          ))}
-        </select>
+      <TaskFilters
+        search={searchInput}
+        status={status}
+        contextId={contextIdParam}
+        projectId={projectIdParam}
+        contexts={contexts}
+        projects={projects}
+        onSearch={(value) => setSearchInput(value)}
+        onStatus={(value) => setFilter('status', value)}
+        onContext={(value) => setFilter('contextId', value)}
+        onProject={(value) => setFilter('projectId', value)}
+      >
         <span className="total">Всего: {total}</span>
-      </div>
+      </TaskFilters>
 
       {body}
 
       {!error && total > PAGE_SIZE && (
         <div className="pager">
-          <button type="button" className="btn" disabled={page === 0} onClick={() => setPage(page - 1)} data-testid="tasks-pager-prev">
+          <button type="button" className="btn" disabled={page === 0} onClick={() => goToPage(page - 1)} data-testid="tasks-pager-prev">
             Назад
           </button>
           <span>
             Страница {page + 1} из {pages}
           </span>
-          <button type="button" className="btn" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)} data-testid="tasks-pager-next">
+          <button type="button" className="btn" disabled={page + 1 >= pages} onClick={() => goToPage(page + 1)} data-testid="tasks-pager-next">
             Вперёд
           </button>
         </div>
