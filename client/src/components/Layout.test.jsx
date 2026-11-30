@@ -1,10 +1,11 @@
 // Важно: подмена AuthContext регистрируется здесь, поэтому этот импорт — первый.
 import { renderWithProviders, mockAuthValue } from '../test/render';
-import { screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { vi } from 'vitest';
 import Layout from './Layout';
+import { INBOX_UPDATED_EVENT } from '../hooks/useInbox';
 
 const mocks = vi.hoisted(() => ({
   listTasks: vi.fn(),
@@ -161,6 +162,28 @@ test('при пустых входящих счётчик не показыва�
 test('анониму счётчик входящих не запрашивается', () => {
   renderLayout('/', { status: 'anonymous' });
   expect(mocks.listTasks).not.toHaveBeenCalled();
+});
+
+test('счётчик входящих перечитывается при смене страницы', async () => {
+  const user = userEvent.setup();
+  renderLayout('/');
+  await screen.findByTestId('layout-nav-inbox'); // первый запрос — за сеанс
+  await user.click(screen.getByTestId('layout-nav-inbox'));
+  expect(await screen.findByText('страница-входящих')).toBeInTheDocument();
+  await waitFor(() => expect(mocks.listTasks).toHaveBeenCalledTimes(2));
+  expect(mocks.listTasks).toHaveBeenNthCalledWith(2, { status: 'inbox', limit: 1 }, expect.any(AbortSignal));
+});
+
+test('счётчик входящих перечитывается по событию разбора входящих', async () => {
+  renderLayout('/', {}, { inboxTotal: 3 });
+  expect(await screen.findByTestId('layout-inbox-count')).toHaveTextContent('3');
+
+  mocks.listTasks.mockResolvedValue({ items: [], total: 0 }); // после разбора входящих пусто
+  act(() => {
+    window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
+  });
+  await waitFor(() => expect(screen.queryByTestId('layout-inbox-count')).not.toBeInTheDocument());
+  expect(mocks.listTasks).toHaveBeenCalledTimes(2);
 });
 
 test('колокольчик показывает счётчик непрочитанных из useNotifications', () => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createContext, deleteContext, listContexts, listPublicContexts, updateContext } from '../api/contexts';
 import { isCancelled, normalizeError } from '../api/errors';
+import { useAuth } from '../auth/AuthContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState, ErrorMessage, Spinner } from '../components/Feedback';
 import './ContextsPage.css';
@@ -20,6 +21,8 @@ function describeError(error) {
 }
 
 export default function ContextsPage() {
+  const { user } = useAuth();
+
   // «Мои контексты»
   const [mine, setMine] = useState([]);
   const [mineLoading, setMineLoading] = useState(true);
@@ -171,6 +174,10 @@ export default function ContextsPage() {
 
   const myNames = new Set(mine.map((context) => context.name));
 
+  // Пометка «Ваш» в каталоге: по ownerId, когда сервер его отдаёт; иначе по имени
+  // (уникальный индекс ownerId + name делает совпадение надёжным для своих).
+  const isMine = (item) => (item.ownerId != null ? item.ownerId === user.id : myNames.has(item.name));
+
   let mineBody;
   if (mineError) {
     mineBody = <ErrorMessage error={mineError} onRetry={reloadMine} />;
@@ -269,7 +276,7 @@ export default function ContextsPage() {
     catalogBody = (
       <ul className="contexts-list" data-testid="contexts-public-list">
         {catalog.map((item) => {
-          const isMine = myNames.has(item.name);
+          const mine = isMine(item);
           return (
             <li key={item.id} className="contexts-item" data-testid="contexts-public-item">
               <div className="contexts-item-main">
@@ -278,7 +285,7 @@ export default function ContextsPage() {
                 </span>
               </div>
               <div className="contexts-item-actions">
-                {isMine ? (
+                {mine ? (
                   <span className="badge contexts-badge-mine" data-testid="contexts-public-mine">
                     Ваш
                   </span>

@@ -1,7 +1,8 @@
 import { lazy } from 'react';
-import { Link, Route, Routes, Outlet } from 'react-router-dom';
+import { Route, Routes, Outlet } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
+import ForbiddenPage from './components/ForbiddenPage';
 import { useAuth } from './auth/AuthContext';
 
 // Route-based code splitting: код каждой страницы загружается отдельным чанком
@@ -24,21 +25,11 @@ const UsersPage = lazy(() => import('./pages/UsersPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 // Защита раздела пользователей по роли: роли user вместо страницы показывается
-// каркас «Недостаточно прав» со ссылкой на задачи.
+// ForbiddenPage — единственная реализация «Недостаточно прав» в приложении.
 function ModeratorRoute() {
   const { user } = useAuth();
   if (user?.role !== 'moderator' && user?.role !== 'admin') {
-    return (
-      <section data-testid="users-forbidden-root">
-        <h1>Недостаточно прав</h1>
-        <p>Раздел доступен только модераторам и администраторам.</p>
-        <p>
-          <Link to="/tasks" data-testid="users-forbidden-tasks">
-            Перейти к задачам
-          </Link>
-        </p>
-      </section>
-    );
+    return <ForbiddenPage />;
   }
   return <Outlet />;
 }

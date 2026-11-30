@@ -15,7 +15,7 @@ describe('статусы', () => {
     expect(STATUS_VALUES).toEqual(['inbox', 'next', 'waiting', 'scheduled', 'someday', 'done']);
     expect(STATUS_LABELS.inbox).toBe('Входящие');
     expect(STATUS_LABELS.next).toBe('Следующие');
-    expect(STATUS_LABELS.waiting).toBe('Ожидание');
+    expect(STATUS_LABELS.waiting).toBe('Жду');
     expect(STATUS_LABELS.scheduled).toBe('Запланировано');
     expect(STATUS_LABELS.someday).toBe('Когда-нибудь');
     expect(STATUS_LABELS.done).toBe('Готово');

@@ -26,6 +26,12 @@ const CATALOG = [
   { id: 9, name: '@офис', createdAt: '2026-01-01T10:00:00.000Z' },
   { id: 10, name: '@кафе', createdAt: '2026-01-02T10:00:00.000Z' },
 ];
+// Каталог с ownerId в ответе: @дом — мой (ownerId совпал), @офис — чужой
+// с совпавшим именем (пометка «Ваш» по имени здесь была бы ошибкой).
+const CATALOG_WITH_OWNER = [
+  { id: 9, name: '@дом', ownerId: 1, createdAt: '2026-01-01T10:00:00.000Z' },
+  { id: 11, name: '@офис', ownerId: 99, createdAt: '2026-01-03T10:00:00.000Z' },
+];
 
 function renderContextsPage() {
   return renderWithProviders(
@@ -209,6 +215,21 @@ test('contexts-public-list — «Ваш» у своего контекста, «
   expect(mine.getByTestId('contexts-public-mine')).toHaveTextContent('Ваш');
   expect(mine.queryByTestId('contexts-public-add')).not.toBeInTheDocument();
   expect(within(items[1]).getByTestId('contexts-public-add')).toHaveTextContent('Добавить себе');
+});
+
+// Пометка «Ваш» по ownerId, когда сервер его отдаёт: чужой контекст с совпавшим
+// именем не помечается «Ваш», и кнопка «Добавить себе» у него остаётся.
+test('contexts-public-list — «Ваш» по ownerId, чужой с тем же именем — «Добавить себе»', async () => {
+  contextsApi.listPublicContexts.mockResolvedValue(CATALOG_WITH_OWNER);
+  renderContextsPage();
+  const items = await screen.findAllByTestId('contexts-public-item');
+  expect(items).toHaveLength(2);
+  const mine = within(items[0]); // @дом, ownerId совпал с текущим пользователем
+  expect(mine.getByTestId('contexts-public-mine')).toHaveTextContent('Ваш');
+  expect(mine.queryByTestId('contexts-public-add')).not.toBeInTheDocument();
+  const foreign = within(items[1]); // @офис, ownerId 99 — имя совпадает, владелец нет
+  expect(foreign.queryByTestId('contexts-public-mine')).not.toBeInTheDocument();
+  expect(foreign.getByTestId('contexts-public-add')).toHaveTextContent('Добавить себе');
 });
 
 test('contexts-public-add — «Добавить себе» создаёт контекст с тем же именем и показывает заметку', async () => {

@@ -1,6 +1,6 @@
 // Важно: подмена AuthContext регистрируется здесь, поэтому этот импорт — первый.
 import { renderWithProviders } from './test/render';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, vi } from 'vitest';
 import App from './App';
@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   patchTask: vi.fn(),
   deleteTask: vi.fn(),
   listContexts: vi.fn(),
+  listProjects: vi.fn(),
+  getProject: vi.fn(),
   getUnreadCount: vi.fn(),
 }));
 
@@ -26,6 +28,13 @@ vi.mock('./api/tasks', () => ({
   deleteTask: mocks.deleteTask,
 }));
 vi.mock('./api/contexts', () => ({ listContexts: mocks.listContexts }));
+vi.mock('./api/projects', () => ({
+  listProjects: mocks.listProjects,
+  createProject: vi.fn(),
+  getProject: mocks.getProject,
+  updateProject: vi.fn(),
+  deleteProject: vi.fn(),
+}));
 vi.mock('./api/notifications', () => ({ getUnreadCount: mocks.getUnreadCount }));
 
 const TASK = { id: 7, title: 'Разобрать почту', notes: '', status: 'inbox', dueDate: null, remindAt: null, contextId: null, createdAt: '2026-01-01T10:00:00.000Z', updatedAt: '2026-01-01T10:00:00.000Z' };
@@ -35,6 +44,8 @@ beforeEach(() => {
   mocks.listTasks.mockResolvedValue({ items: [], total: 0 });
   mocks.getTask.mockResolvedValue(TASK);
   mocks.listContexts.mockResolvedValue([{ id: 1, name: '@дом', isPublic: false }]);
+  mocks.listProjects.mockResolvedValue({ items: [], total: 0 });
+  mocks.getProject.mockResolvedValue({ id: 5, name: 'Проект', ownerId: 1, description: '', status: 'active', completedAt: null, stats: { total: 0, done: 0, active: 0, nextActionId: null, nextActionTitle: null } });
   mocks.getUnreadCount.mockResolvedValue({ unreadCount: 0 });
 });
 
@@ -58,7 +69,11 @@ const ROUTE_TO_TESTID = [
 test.each(ROUTE_TO_TESTID)('маршрут %s рендерит свою страницу (%s)', async (route, testid) => {
   renderWithProviders(<App />, { route });
   // Ленивый чанк страницы в тестовом воркере грузится дольше секунды — ждём дольше.
-  expect(await screen.findByTestId(testid, {}, { timeout: 5000 })).toBeInTheDocument();
+  // Страницы с данными (например, форма проекта в режиме правки) держат testid
+  // и в состоянии «Загрузка…», и после прихода данных — при этом React заменяет
+  // поддерево. Поэтому перепроверяем DOM на каждом тике: ссылка на узел из
+  // промежуточного состояния могла бы оторваться от документа.
+  await waitFor(() => expect(screen.getByTestId(testid)).toBeInTheDocument(), { timeout: 5000 });
 });
 
 test('маршрут /tasks/7 показывает загруженную задачу, а не состояние ошибки', async () => {
@@ -99,10 +114,10 @@ test('администратор видит каркас страницы пол
 
 test('роль user на /users видит «Недостаточно прав» со ссылкой на /tasks, а не каркас пользователей', async () => {
   renderWithProviders(<App />, { route: '/users' });
-  const forbidden = await screen.findByTestId('users-forbidden-root', {}, { timeout: 5000 });
+  const forbidden = await screen.findByTestId('forbidden-root', {}, { timeout: 5000 });
   expect(forbidden).toHaveTextContent('Недостаточно прав');
   expect(screen.queryByTestId('users-root')).not.toBeInTheDocument();
-  const link = screen.getByTestId('users-forbidden-tasks');
+  const link = screen.getByTestId('forbidden-tasks-link');
   expect(link).toHaveAttribute('href', '/tasks');
   const user = userEvent.setup();
   await user.click(link);

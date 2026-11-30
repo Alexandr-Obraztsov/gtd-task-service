@@ -5,6 +5,7 @@ import NotificationCenter from './NotificationCenter';
 import { Spinner } from './Feedback';
 import { listTasks } from '../api/tasks';
 import { isCancelled } from '../api/errors';
+import { INBOX_UPDATED_EVENT } from '../hooks/useInbox';
 
 // Активный пункт подсвечивается с учётом query-параметров: ссылки
 // «/tasks?status=next» и «/tasks» активны только при совпадении фильтра.
@@ -36,21 +37,34 @@ function NavItem({ to, testid, queryKeyWithoutValue, children }) {
 }
 
 // Счётчик входящих: GET /tasks?status=inbox&limit=1, берём только total.
+// Перечитывается при смене страницы (location.pathname) и по событию разбора
+// входящих (INBOX_UPDATED_EVENT из useInbox) — как колокольчик, он не устаревает
+// до перезагрузки, только у колокольчика опрос по таймеру, а здесь — по событиям.
 function useInboxTotal(status) {
   const [total, setTotal] = useState(null);
+  const { pathname } = useLocation();
   useEffect(() => {
     if (status !== 'authenticated') {
       setTotal(null);
       return undefined;
     }
-    const controller = new AbortController();
-    listTasks({ status: 'inbox', limit: 1 }, controller.signal)
-      .then((page) => setTotal(page.total))
-      .catch((error) => {
-        if (!isCancelled(error)) setTotal(null);
-      });
-    return () => controller.abort();
-  }, [status]);
+    let controller;
+    const load = () => {
+      controller?.abort(); // предыдущий запрос отменяется, его ответ игнорируется
+      controller = new AbortController();
+      listTasks({ status: 'inbox', limit: 1 }, controller.signal)
+        .then((page) => setTotal(page.total))
+        .catch((error) => {
+          if (!isCancelled(error)) setTotal(null);
+        });
+    };
+    load();
+    window.addEventListener(INBOX_UPDATED_EVENT, load);
+    return () => {
+      controller?.abort();
+      window.removeEventListener(INBOX_UPDATED_EVENT, load);
+    };
+  }, [status, pathname]);
   return total;
 }
 

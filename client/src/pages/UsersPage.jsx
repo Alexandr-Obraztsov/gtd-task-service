@@ -4,7 +4,6 @@ import { isCancelled, normalizeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState, ErrorMessage, Spinner } from '../components/Feedback';
-import ForbiddenPage from '../components/ForbiddenPage';
 import { formatDate } from '../utils/format';
 import './UsersPage.css';
 
@@ -97,8 +96,9 @@ export default function UsersPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
+  // Доступ по роли проверяет ModeratorRoute (App.jsx): страница доступна
+  // только модератору и администратору, отдельная проверка здесь не нужна.
   useEffect(() => {
-    if (user.role === 'user') return; // раздел недоступен: список не запрашивается
     const controller = new AbortController();
     setLoading(true);
     setError(null);
@@ -114,7 +114,7 @@ export default function UsersPage() {
         }
       });
     return () => controller.abort(); // устаревший запрос отменяется при смене фильтра/страницы
-  }, [roleFilter, pageNumber, reloadKey, user.role]);
+  }, [roleFilter, pageNumber, reloadKey]);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
   const handleMutationError = useCallback((error) => setMutationError(normalizeError(error)), []);
@@ -137,10 +137,6 @@ export default function UsersPage() {
     } catch (deleteError) {
       setMutationError(normalizeError(deleteError));
     }
-  }
-
-  if (user.role === 'user') {
-    return <ForbiddenPage />;
   }
 
   const pages = Math.max(1, Math.ceil(page.total / PAGE_SIZE));

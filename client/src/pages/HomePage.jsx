@@ -225,6 +225,8 @@ function TodayDashboard() {
 
   // Просроченные (dueDate < now) плюс наступившие до конца текущего дня,
   // по возрастанию срока; задачи со статусом done исключаются.
+  // Ограничение формата C2: обзор отдаёт не более 20 задач в overdue и 20 в
+  // dueSoon — при большем числе срочных задач панель показывает только срезы.
   useEffect(() => {
     if (!review.data) return;
     const overdue = (review.data.overdue ?? []).filter((task) => task.dueDate && task.status !== 'done');
@@ -240,6 +242,21 @@ function TodayDashboard() {
     try {
       await patchTask(task.id, { status: 'done' });
       setTodayTasks((tasks) => tasks.filter((item) => item.id !== task.id));
+      // Счётчики GTD на той же панели: задача ушла из своего списка в «Готово».
+      // Срезы overdue/dueSoon тоже обновляются — иначе эффект панели пересоберёт
+      // список из устаревших данных и вернёт задачу обратно.
+      setReview((current) => {
+        if (!current.data?.counts) return current;
+        const counts = { ...current.data.counts };
+        counts.done = (counts.done ?? 0) + 1;
+        const from = task.status ?? 'inbox';
+        if (from !== 'done') counts[from] = Math.max(0, (counts[from] ?? 0) - 1);
+        const markDone = (list) => (list ?? []).map((item) => (item.id === task.id ? { ...item, status: 'done' } : item));
+        return {
+          ...current,
+          data: { ...current.data, counts, overdue: markDone(current.data.overdue), dueSoon: markDone(current.data.dueSoon) },
+        };
+      });
     } catch (error) {
       setTaskError(normalizeError(error).message);
     } finally {

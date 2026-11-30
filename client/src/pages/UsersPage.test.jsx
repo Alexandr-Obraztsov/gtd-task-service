@@ -62,18 +62,8 @@ beforeEach(() => {
   mocks.deleteUser.mockReset().mockResolvedValue();
 });
 
-test('роль user — ForbiddenPage: «Недостаточно прав» и ссылка «К задачам», список не запрашивается', async () => {
-  const user = userEvent.setup();
-  renderUsers({ user: { id: 5, email: 'plain@gtd.local', role: 'user' } });
-  expect(screen.getByTestId('forbidden-root')).toBeInTheDocument();
-  expect(screen.getByRole('heading', { level: 1, name: 'Недостаточно прав' })).toBeInTheDocument();
-  const link = screen.getByTestId('forbidden-tasks-link');
-  expect(link).toHaveAttribute('href', '/tasks');
-  expect(link).toHaveTextContent('К задачам');
-  await user.click(link);
-  expect(screen.getByText('страница-задач')).toBeInTheDocument();
-  expect(mocks.listUsers).not.toHaveBeenCalled();
-});
+// Роль user на /users перехватывает ModeratorRoute (App.jsx) с ForbiddenPage —
+// страница пользователей для неё не рендерится вовсе; сценарий покрыт в App.test.jsx.
 
 test('moderator — только просмотр: e-mail, роль, дата регистрации; действий нет', async () => {
   renderUsers({ user: MODERATOR });

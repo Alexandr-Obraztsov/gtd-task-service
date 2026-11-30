@@ -49,7 +49,7 @@ test('tasks-status-filter — содержит все статусы GTD', () =>
   renderFilters();
   expect(screen.getByRole('option', { name: 'Все статусы' }).value).toBe('');
   expect(screen.getByRole('option', { name: 'Следующие' }).value).toBe('next');
-  expect(screen.getByRole('option', { name: 'Ожидание' }).value).toBe('waiting');
+  expect(screen.getByRole('option', { name: 'Жду' }).value).toBe('waiting');
   expect(screen.getByRole('option', { name: 'Запланировано' }).value).toBe('scheduled');
   expect(screen.getByRole('option', { name: 'Когда-нибудь' }).value).toBe('someday');
   expect(screen.getByRole('option', { name: 'Готово' }).value).toBe('done');

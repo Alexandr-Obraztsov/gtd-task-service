@@ -3,6 +3,10 @@ import * as tasksApi from '../api/tasks';
 import { isCancelled, normalizeError } from '../api/errors';
 import { flags } from '../perf/flags';
 
+// Событие после успешного разбора/удаления входящей: слушатели (например,
+// счётчик входящих в шапке) перечитывают total без перезагрузки страницы.
+export const INBOX_UPDATED_EVENT = 'inbox-updated';
+
 const initialState = { items: [], total: 0, loading: true, error: null, mutationError: null };
 
 function reducer(state, action) {
@@ -68,6 +72,7 @@ export function useInbox({ limit = 20, offset = 0 } = {}) {
       try {
         await act();
         if (!flags.optimistic) dispatch({ type: 'remove', id });
+        window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
       } catch (error) {
         if (flags.optimistic) dispatch({ type: 'restore', index, task });
         fail(error);

@@ -3,17 +3,17 @@ import { Link } from 'react-router-dom';
 import { getWeeklyReview } from '../api/review';
 import { isCancelled, normalizeError } from '../api/errors';
 import { EmptyState, ErrorMessage, Spinner } from '../components/Feedback';
-import { formatDate } from '../utils/format';
+import { STATUS_LABELS, formatDate } from '../utils/format';
 import './WeeklyReviewPage.css';
 
-// Счётчики задач по статусам (C2 review.weekly: counts).
+// Счётчики задач по статусам (C2 review.weekly: counts) — подписи из общего глоссария.
 const COUNT_ITEMS = [
-  { key: 'inbox', label: 'Входящие' },
-  { key: 'next', label: 'Следующие' },
-  { key: 'waiting', label: 'Ожидание' },
-  { key: 'scheduled', label: 'Запланировано' },
-  { key: 'someday', label: 'Когда-нибудь' },
-  { key: 'done', label: 'Готово' },
+  { key: 'inbox', label: STATUS_LABELS.inbox },
+  { key: 'next', label: STATUS_LABELS.next },
+  { key: 'waiting', label: STATUS_LABELS.waiting },
+  { key: 'scheduled', label: STATUS_LABELS.scheduled },
+  { key: 'someday', label: STATUS_LABELS.someday },
+  { key: 'done', label: STATUS_LABELS.done },
 ];
 
 // Обзор пуст, если по всем счётчикам нули и ни один список не заполнен.

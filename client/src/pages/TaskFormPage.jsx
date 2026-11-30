@@ -1,14 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { listContexts } from '../api/contexts';
+import { listProjects } from '../api/projects';
 import { fieldErrors, isCancelled, normalizeError } from '../api/errors';
 import { createTask, getTask, replaceTask } from '../api/tasks';
 import { ErrorMessage, Spinner } from '../components/Feedback';
 import { STATUS_LABELS, STATUS_VALUES, fromInputValue, toInputValue } from '../utils/format';
 
-// Поля формы — ровно поля задачи из контракта API (API.md: title, notes, status,
-// dueDate, remindAt, contextId). projectId и waitingFor сервер не принимает.
-const EMPTY_FORM = { title: '', notes: '', status: 'inbox', dueDate: '', remindAt: '', contextId: '' };
+// Поля формы — записываемые поля задачи из контракта C2 (contract.md): title, notes,
+// status, dueDate, remindAt, contextId, projectId, waitingFor.
+const EMPTY_FORM = { title: '', notes: '', status: 'inbox', dueDate: '', remindAt: '', contextId: '', projectId: '', waitingFor: '' };
+
+// «?projectId=» предзаполняет проект при создании (ссылка «Добавить задачу» из
+// карточки проекта). Учитываются только числовые значения: мусор в URL не уйдёт на сервер.
+function presetProjectId(searchParams) {
+  const raw = searchParams.get('projectId');
+  return raw && /^\d+$/.test(raw) ? raw : '';
+}
 
 function validate(form) {
   const errors = {};
@@ -22,6 +30,7 @@ function validate(form) {
 }
 
 function toPayload(form) {
+  const waitingFor = form.waitingFor.trim();
   return {
     title: form.title.trim(),
     notes: form.notes,
@@ -29,6 +38,8 @@ function toPayload(form) {
     dueDate: fromInputValue(form.dueDate),
     remindAt: fromInputValue(form.remindAt),
     contextId: form.contextId === '' ? null : Number(form.contextId),
+    projectId: form.projectId === '' ? null : Number(form.projectId),
+    waitingFor: waitingFor === '' ? null : waitingFor,
   };
 }
 
@@ -40,6 +51,8 @@ function toForm(task) {
     dueDate: toInputValue(task.dueDate),
     remindAt: toInputValue(task.remindAt),
     contextId: task.contextId == null ? '' : String(task.contextId),
+    projectId: task.projectId == null ? '' : String(task.projectId),
+    waitingFor: task.waitingFor ?? '',
   };
 }
 
@@ -47,10 +60,14 @@ export default function TaskFormPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [searchParams] = useSearchParams();
+  const [form, setForm] = useState(() => ({ ...EMPTY_FORM, projectId: presetProjectId(searchParams) }));
   const [contexts, setContexts] = useState([]);
   const [contextsFailed, setContextsFailed] = useState(false);
   const [contextsKey, setContextsKey] = useState(0);
+  const [projects, setProjects] = useState([]);
+  const [projectsFailed, setProjectsFailed] = useState(false);
+  const [projectsKey, setProjectsKey] = useState(0);
   const [loading, setLoading] = useState(isEdit);
   const [loadError, setLoadError] = useState(null);
   const [errors, setErrors] = useState({});
@@ -69,6 +86,20 @@ export default function TaskFormPage() {
       });
     return () => controller.abort();
   }, [contextsKey]);
+
+  // Свои проекты для select «Проект»: лимит 100 — максимум контракта C2.
+  useEffect(() => {
+    const controller = new AbortController();
+    listProjects({ limit: 100 }, controller.signal)
+      .then((page) => {
+        setProjects(page.items);
+        setProjectsFailed(false);
+      })
+      .catch((error) => {
+        if (!isCancelled(error)) setProjectsFailed(true);
+      });
+    return () => controller.abort();
+  }, [projectsKey]);
 
   useEffect(() => {
     if (!isEdit) return undefined;
@@ -162,6 +193,40 @@ export default function TaskFormPage() {
         <div className="state state-error" role="alert" data-testid="task-form-contexts-error">
           <span>Не удалось загрузить контексты.</span>{' '}
           <button type="button" className="btn btn-small" onClick={() => setContextsKey((key) => key + 1)} data-testid="task-form-contexts-retry">
+            Повторить
+          </button>
+        </div>
+      )}
+
+      <div className="form-row">
+        <label>
+          Проект
+          <select name="projectId" value={form.projectId} onChange={handleChange} data-testid="task-form-project">
+            <option value="">Без проекта</option>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Ждём
+          <input
+            name="waitingFor"
+            value={form.waitingFor}
+            maxLength={200}
+            placeholder="Кого или чего ждём?"
+            onChange={handleChange}
+            data-testid="task-form-waiting-for"
+          />
+        </label>
+      </div>
+
+      {projectsFailed && (
+        <div className="state state-error" role="alert" data-testid="task-form-projects-error">
+          <span>Не удалось загрузить проекты.</span>{' '}
+          <button type="button" className="btn btn-small" onClick={() => setProjectsKey((key) => key + 1)} data-testid="task-form-projects-retry">
             Повторить
           </button>
         </div>

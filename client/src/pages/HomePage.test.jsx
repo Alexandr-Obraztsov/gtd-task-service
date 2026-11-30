@@ -1,6 +1,6 @@
 // Важно: этот импорт — первый (подменяет AuthContext).
 import { renderWithProviders } from '../test/render';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
@@ -152,6 +152,29 @@ test('«готово» работает: отметка задачи отпра�
   });
 });
 
+test('после «готово» счётчики GTD обновляются: done +1, прежний статус −1', async () => {
+  const user = userEvent.setup();
+  renderHome();
+  await screen.findAllByTestId('home-today-task-item');
+  // Первая задача панели — «Просроченная задача» со статусом next.
+  await user.click(screen.getAllByTestId('home-today-task-toggle')[0]);
+  expect(await within(screen.getByTestId('home-count-done')).findByText('8')).toBeInTheDocument();
+  expect(within(screen.getByTestId('home-count-next')).getByText('4')).toBeInTheDocument();
+  // Остальные счётчики не меняются.
+  expect(within(screen.getByTestId('home-count-inbox')).getByText('3')).toBeInTheDocument();
+});
+
+test('при ошибке отметки «готово» счётчики GTD не меняются', async () => {
+  mocks.patchTask.mockRejectedValueOnce({ response: { status: 500 } });
+  const user = userEvent.setup();
+  renderHome();
+  await screen.findAllByTestId('home-today-task-item');
+  await user.click(screen.getAllByTestId('home-today-task-toggle')[0]);
+  expect(await screen.findByTestId('home-today-task-error')).toHaveTextContent('Ошибка сервера (500)');
+  expect(within(screen.getByTestId('home-count-done')).getByText('7')).toBeInTheDocument();
+  expect(within(screen.getByTestId('home-count-next')).getByText('5')).toBeInTheDocument();
+});
+
 test('ошибка отметки «готово» показывается сообщением', async () => {
   mocks.patchTask.mockRejectedValueOnce({ response: { status: 500 } });
   const user = userEvent.setup();
@@ -167,7 +190,7 @@ test('счётчики списков GTD — ссылки-пресеты с ч�
   const cases = [
     ['home-count-inbox', '/tasks?status=inbox', 'Входящие', '3'],
     ['home-count-next', '/tasks?status=next', 'Следующие', '5'],
-    ['home-count-waiting', '/tasks?status=waiting', 'Ожидание', '2'],
+    ['home-count-waiting', '/tasks?status=waiting', 'Жду', '2'],
     ['home-count-scheduled', '/tasks?status=scheduled', 'Запланировано', '1'],
     ['home-count-someday', '/tasks?status=someday', 'Когда-нибудь', '4'],
     ['home-count-done', '/tasks?status=done', 'Готово', '7'],
