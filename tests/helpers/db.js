@@ -1,7 +1,7 @@
 const { Client } = require('pg');
 const { Op } = require('sequelize');
 const request = require('supertest');
-const { sequelize, syncDatabase, User, Context, Task } = require('../../src/models');
+const { sequelize, syncDatabase, User, Context, Task, Project } = require('../../src/models');
 const { hashPassword } = require('../../src/utils/password');
 const { ROLES } = require('../../src/utils/roles');
 
@@ -69,6 +69,15 @@ async function createTask(ownerId, overrides = {}) {
   });
 }
 
+async function createProject(ownerId, overrides = {}) {
+  counter += 1;
+  return Project.create({
+    ownerId,
+    name: `Проект-${process.pid}-${Date.now()}-${counter}`,
+    ...overrides,
+  });
+}
+
 function authHeader(token) {
   return { Authorization: `Bearer ${token}` };
 }
@@ -96,6 +105,7 @@ module.exports = {
   createUser,
   createContext,
   createTask,
+  createProject,
   authHeader,
   loginAs,
   cleanupDatabase,
