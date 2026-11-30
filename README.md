@@ -42,22 +42,8 @@ npm run dev                   # http://localhost:5173
 
 Адрес клиента должен входить в `CORS_ORIGINS` бэкенда (по умолчанию `http://localhost:5173`).
 Открывайте клиент как `http://localhost:5173`, а не `127.0.0.1`: cookie с `SameSite=Strict`
-не передаётся между разными «сайтами». Тесты бэкенда: `npm test` (CORS для `PUT`, параметры cookie).
-
-### Переменные окружения
-
-| Где | Переменная | Назначение |
-|---|---|---|
-| backend | `PORT` | порт (на Render задаётся платформой) |
-| backend | `DATABASE_URL`, `DATABASE_SSL` | строка подключения PostgreSQL; `true` для облачной БД с TLS |
-| backend | `JWT_SECRET`, `JWT_REFRESH_SECRET` | подписи токенов, ≥ 32 символов, различные |
-| backend | `CORS_ORIGINS` | белый список источников через запятую (домен фронтенда без `/` в конце) |
-| backend | `COOKIE_SAMESITE` | `strict` (один сайт) или `none` (фронтенд и API на разных доменах; `Secure` включается автоматически) |
-| backend | `NODE_ENV`, `TRUST_PROXY` | `production` и `1` за прокси Render |
-| client | `VITE_API_URL` | базовый URL API; читается при **сборке** |
-
-Переключатели для замеров (только клиент): `?debounce=0`, `?memo=0`, `?optimistic=0` в адресе
-страницы отключают соответствующую оптимизацию.
+не передаётся между разными «сайтами». Переменные окружения бэкенда и клиента —
+в разделе [«Переменные окружения»](#переменные-окружения) ниже.
 
 ### Замеры
 
@@ -67,26 +53,13 @@ cd ../reports/kr22/measure               # Playwright (python), нужны API �
 python3 measure_debounce.py && python3 measure_optimistic.py
 ```
 
+Переключатели для замеров (только клиент): `?debounce=0`, `?memo=0`, `?optimistic=0` в адресе
+страницы отключают соответствующую оптимизацию.
+
 ### Деплой
 
-Бэкенд и PostgreSQL — Render (`render.yaml`, Blueprint), фронтенд — Vercel (`client/vercel.json`).
-
-| Что | URL |
-|---|---|
-| Фронтенд (Vercel) | `<TODO: URL фронтенда на Vercel>` |
-| Бэкенд (Render) | `<TODO: URL бэкенда на Render>` |
-
-Порядок (требует аккаунтов владельца):
-
-1. **Render:** New → Blueprint → репозиторий и ветка `kr22`. Blueprint создаёт веб-сервис и БД
-   `gtd-postgres`; `DATABASE_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET` подставляются автоматически.
-   Значение `CORS_ORIGINS` запросит панель — пока вписать любой временный адрес.
-2. **Vercel:** Import Project → корень `client/` (Framework: Vite). В Settings → Environment
-   Variables задать `VITE_API_URL=<TODO: URL бэкенда на Render>` (для Production и Preview), деплой.
-3. В Render указать `CORS_ORIGINS=<TODO: URL фронтенда на Vercel>` (без слеша) и перезапустить сервис.
-4. Создать демо-пользователей: в Render Shell выполнить `npm run seed` (при необходимости задать `SEED_*`).
-
-Автодеплой: оба сервиса пересобираются при push в подключённую ветку.
+Актуальное развёртывание (VPS, Docker Compose, nginx + HTTPS, CI/CD) —
+раздел [«Мониторинг и деплой»](#мониторинг-и-деплой) ниже.
 
 ## Контрольная работа №1: соответствие заданию
 
@@ -104,7 +77,7 @@ python3 measure_debounce.py && python3 measure_optimistic.py
 | Дополнительные эндпоинты | фильтрация списка, `GET /tasks/reminders/due`, контексты, пользователи |
 | Валидация | Joi на `params`, `query`, `body` каждого маршрута |
 | Документация | `API.md`, OpenAPI + Swagger UI на `/api-docs` |
-| Тесты | коллекция Postman `postman/gtd-secure-api.postman_collection.json` |
+| Тесты | Jest + supertest (`tests/`), коллекция Postman `postman/gtd-secure-api.postman_collection.json` |
 
 ## Стек
 
@@ -127,30 +100,38 @@ python3 measure_debounce.py && python3 measure_optimistic.py
 ```
 src/
   config/        env.js — все переменные окружения в одном месте; database.js — Sequelize
-  models/        User, RefreshToken, Context, Task и связи между ними
-  services/      бизнес-логика: auth, token, user, context, task, accessPolicy
+  models/        User, RefreshToken, Context, Task, Project, Notification и связи между ними
+  services/      бизнес-логика: auth, token, user, context, task, project,
+                 notification, review (еженедельный обзор), accessPolicy
   controllers/   тонкие обработчики HTTP: читают req.validated, вызывают сервис
-  routes/        маршруты и цепочки middleware; docs.routes.js — Swagger UI
+  routes/        маршруты и цепочки middleware; docs.routes.js — Swagger UI,
+                 monitoring.routes.js — /health/ready, /metrics, /dashboard, /debug/sentry-test
   middleware/    authenticate, roleGuard, validate, requireJson, sanitizeBody,
                  rateLimiters, cors, requestLogger, errorHandler,
                  metricsCollector (счётчик запросов), metricsAccess (доступ к /metrics)
   monitoring/    metrics.js — снимок метрик, health.js — проверка БД
+  reminder/      reminder.service.js (processDueReminders), scheduler.js (интервал),
+                 mailer.js (транспорты log / smtp / none)
   public/dashboard/  HTML/CSS/JS страницы /dashboard (без inline-скриптов)
   validators/    Joi-схемы и русские сообщения об ошибках
   utils/         иерархия AppError, логгеры, токены, пароли, роли, санитизация
   app.js         фабрика Express-приложения
-  server.js      запуск: подключение к БД, sync, listen, graceful shutdown
-scripts/seed.js  создание admin/moderator/user из переменных окружения
+  server.js      запуск: подключение к БД, sync, listen, планировщик напоминаний, graceful shutdown
+scripts/         seed.js (admin/moderator/user из SEED_*), seed-demo.js (240 демо-задач),
+                 check-api-coverage.js, check-openapi.js, e2e-prepare.js, e2e-serve-client.js
 docs/openapi.json  спецификация OpenAPI 3.0 для Swagger UI
+API.md           полное описание API по фактическому коду
 postman/         коллекция Postman v2.1 со всеми сценариями
 docker-compose.yml  PostgreSQL для разработки
-tests/           Jest + supertest (health, auth, metrics, sentry-test, unit)
-client/          React-клиент (из КР №2): Dockerfile и nginx.conf для продакшена, monitoring.js — GlitchTip
+tests/           Jest + supertest; helpers/ — подготовка базы и фабрики записей
+e2e/             сквозные тесты Playwright (Chromium)
+client/          React-клиент: Dockerfile и nginx.conf для продакшена, monitoring.js — GlitchTip
 Dockerfile, .dockerignore   образ API
 docker-compose.prod.yml     продакшен: api, web, postgres, uptime-kuma, glitchtip, loki, grafana
 deploy/          deploy.sh (деплой по SSH), setup-host.sh (nginx + сертификат), nginx/, loki/,
                  grafana/ (источник данных и дашборд), uptime-kuma-setup.js, .env.prod.example
-.github/workflows/deploy.yml   CI/CD: lint и тесты → сборка клиента → образы → деплой → Telegram
+.github/workflows/  ci.yml — тесты и проверки на каждый push; deploy.yml — CI/CD: lint и тесты
+                    → сборка клиента → образы → деплой → Telegram
 eslint.config.js            правила ESLint
 ```
 
@@ -191,10 +172,7 @@ npm start                   # http://localhost:3000
 npx newman run postman/gtd-secure-api.postman_collection.json --env-var baseUrl=http://localhost:3000
 ```
 
-Коллекция: 129 запросов в 8 папках (служебное и Swagger, аутентификация, контексты
-и публичный каталог, задачи, пользователи и роли, блокировка, выход, rate limiting),
-196 проверок, включая 401/403/404/409/413/415/423/429 и экранирование вывода.
-Последний прогон Newman на чистом seed: 0 ошибок.
+Состав коллекции и порядок папок — в разделе [«Тесты»](#тесты), подраздел Postman.
 
 Папка «07. Rate limiting» исчерпывает лимит попыток входа с текущего IP на
 `RATE_LIMIT_WINDOW_MINUTES` минут — её запускают последней или перезапускают сервер.
@@ -278,39 +256,202 @@ npx newman run postman/gtd-secure-api.postman_collection.json --env-var baseUrl=
 ## Переменные окружения
 
 Полный список с примерами — `.env.example`; файл `.env` в репозиторий не попадает.
+Все переменные читаются в `src/config/env.js`, кроме отмеченных отдельно.
 
-| Переменная | Обязательна | Назначение |
+### Основные
+
+| Переменная | По умолчанию | Назначение |
 |---|---|---|
-| `DATABASE_URL` | да | `postgres://user:password@host:port/db` (локально и в проде — PostgreSQL в Docker) |
-| `DATABASE_SSL` | нет | `true` для облачной БД с TLS (Neon/Supabase); локально и на VPS `false` |
-| `JWT_SECRET`, `JWT_REFRESH_SECRET` | да | ≥ 32 символов, различные (`openssl rand -hex 32`) |
-| `PORT` | нет | порт HTTP |
-| `NODE_ENV` | нет | `production` скрывает детали 500 и включает `Secure` для cookie |
-| `TRUST_PROXY` | нет | число прокси перед приложением; за nginx хоста `1`, чтобы лимиты и журнал видели реальный IP |
-| `CORS_ORIGINS` | нет | белый список источников через запятую (адрес фронтенда) |
-| `METRICS_TOKEN` | нет | статический токен для `/metrics` и `/dashboard` (≥ 32 символов); без него метрики открыты только администратору |
-| `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | нет | без DSN Sentry полностью выключен |
-| `LOKI_URL` | нет | адрес Grafana Loki (`http://loki:3100` в `docker-compose.prod.yml`); без него журналы остаются локальными |
-| `LOGTAIL_SOURCE_TOKEN`, `LOGTAIL_ENDPOINT` | нет | без токена журналы остаются локальными; `LOGTAIL_ENDPOINT` — хост приёма из настроек источника Better Stack |
-| `RELEASE` | нет | версия релиза в GlitchTip и журналах (при деплое — короткий хеш коммита) |
-| `LOG_DIR`, `LOG_LEVEL` | нет | каталог и уровень журнала |
+| `DATABASE_URL` | — (обязательна) | `postgres://user:password@host:port/db` (локально и в проде — PostgreSQL в Docker) |
+| `DATABASE_SSL` | `false` | `true` для облачной БД с TLS (Neon/Supabase); локально и на VPS `false` |
+| `JWT_SECRET`, `JWT_REFRESH_SECRET` | — (обязательны) | подписи access- и refresh-токенов; ≥ 32 символов, различные (`openssl rand -hex 32`) |
+| `JWT_ACCESS_TTL` | `15m` | время жизни access-токена |
+| `JWT_REFRESH_TTL_DAYS` | `7` | время жизни refresh-токена в днях |
+| `PORT` | `3000` | порт HTTP |
+| `NODE_ENV` | `development` | `production` скрывает детали 500 и включает `Secure` для cookie |
+| `TRUST_PROXY` | `0` | число прокси перед приложением; за nginx хоста `1`, чтобы лимиты и журнал видели реальный IP |
+| `CORS_ORIGINS` | пусто | белый список источников через запятую (адрес фронтенда без слеша) |
+| `COOKIE_SAMESITE` | `strict` | `strict` / `lax` / `none`; `none` — фронтенд и API на разных доменах (`Secure` включается автоматически) |
+| `BODY_LIMIT` | `10kb` | максимальный размер тела запроса |
+| `BCRYPT_ROUNDS` | `12` | стоимость хеширования паролей |
 
-Остальные переменные (`JWT_*_TTL`, `BCRYPT_ROUNDS`, лимиты, `SEED_*`) имеют значения по умолчанию.
+### Лимиты и блокировка
 
-## Тесты и линтер
+| Переменная | По умолчанию | Назначение |
+|---|---|---|
+| `RATE_LIMIT_WINDOW_MINUTES` | `15` | окно лимитов в минутах |
+| `RATE_LIMIT_MAX` | `300` | глобальный лимит запросов на IP за окно |
+| `AUTH_RATE_LIMIT_MAX` | `20` | лимит неудачных `/auth/login`, `/auth/register`, `/auth/refresh` (у `/metrics` — тот же) за окно |
+| `LOCKOUT_MAX_ATTEMPTS` | `5` | число неудачных входов до блокировки учётной записи |
+| `LOCKOUT_DURATION_MINUTES` | `15` | длительность блокировки |
+
+### Журналы и мониторинг
+
+| Переменная | По умолчанию | Назначение |
+|---|---|---|
+| `LOG_DIR` | `logs` | каталог журналов (`app-*`, `error-*`, `security-*`, `mail.log`) |
+| `LOG_LEVEL` | `debug`, в production `info` | уровень журнала |
+| `RELEASE` | `local` | версия релиза в GlitchTip и журналах; также читается `APP_VERSION`, а на Render — `RENDER_GIT_COMMIT` |
+| `LOGTAIL_SOURCE_TOKEN`, `LOGTAIL_ENDPOINT` | пусто | транспорт Better Stack/Logtail; без токена журналы остаются локальными |
+| `LOKI_URL` | пусто | адрес Grafana Loki (`http://loki:3100` в `docker-compose.prod.yml`); без него журналы остаются локальными |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | пусто | Sentry/GlitchTip; без DSN интеграция полностью выключена |
+| `METRICS_TOKEN` | пусто | статический токен для `/metrics` и `/dashboard` (≥ 32 символов); без него метрики открыты только администратору |
+
+### Напоминания и почта
+
+| Переменная | По умолчанию | Назначение |
+|---|---|---|
+| `REMINDER_SCHEDULER` | `true` | запускать фоновый планировщик напоминаний при старте сервера |
+| `REMINDER_POLL_SECONDS` | `30` | интервал опроса, целое 1–3600 |
+| `REMINDER_MAIL_TRANSPORT` | `log` | канал доставки: `log` — письма дописываются в `mail.log` в `LOG_DIR`; `smtp` — настоящий SMTP; `none` — письма не отправлять |
+| `SMTP_HOST` | пусто | хост SMTP-сервера |
+| `SMTP_PORT` | `587` | порт, целое 1–65535 |
+| `SMTP_SECURE` | `false` | TLS сразу при соединении (обычно порт 465) |
+| `SMTP_USER`, `SMTP_PASS` | пусто | логин и пароль SMTP; аутентификация включается только когда `SMTP_USER` не пуст |
+| `REMINDER_MAIL_FROM` | `GTD Tasks <no-reply@gtd.local>` | адрес отправителя писем |
+| `PUBLIC_APP_URL` | `http://localhost:5173` | адрес клиента для ссылок в письмах (`{PUBLIC_APP_URL}/tasks/{taskId}`); без завершающего слеша |
+
+### Семена базы, тесты и Docker
+
+| Переменная | По умолчанию | Назначение |
+|---|---|---|
+| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | заданы в `.env.example` | учётная запись admin для `npm run seed`; без переменных seed падает с ошибкой валидации, пароль проходит проверку сложности |
+| `SEED_MODERATOR_EMAIL` / `SEED_MODERATOR_PASSWORD` | заданы в `.env.example` | учётная запись moderator |
+| `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` | заданы в `.env.example` | учётная запись user; её же использует `npm run seed:demo` |
+| `TEST_DATABASE_URL` | `postgres://gtd:gtd_dev_password@127.0.0.1:5432/gtd_test` | только для тестов: изолированная база `gtd_test`, создаётся автоматически; используется вместо `DATABASE_URL` при `npm test` |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` | `gtd` / `gtd_dev_password` / `gtd` / `5432` | читает docker-compose, не приложение |
+
+### Клиент (`client/.env`)
+
+| Переменная | По умолчанию | Назначение |
+|---|---|---|
+| `VITE_API_URL` | `http://localhost:3000` | базовый URL API; читается при **сборке** Vite |
+| `VITE_SENTRY_DSN` | пусто | DSN GlitchTip/Sentry для ошибок браузера; пусто — сбор выключен |
+
+## Тесты
+
+Бэкенд — Jest + supertest, клиент — Vitest, сквозные — Playwright. Нужна запущенная
+PostgreSQL (`docker compose up -d`): тесты работают с реальным приложением (`createApp()`)
+и изолированной базой `gtd_test` из `TEST_DATABASE_URL` — она создаётся автоматически,
+если её нет; `DATABASE_URL` при тестах подменяется ею. В тестовом окружении планировщик
+выключен (`REMINDER_SCHEDULER=false`), почта — `none`. Время в сценариях передаётся
+явно (`now`), реальных ожиданий и внешних сервисов нет; доставка писем проверяется
+на встроенном локальном SMTP-сервере (`smtp-server`, `tests/helpers/smtp.js`).
+
+### Команды в корне
 
 ```bash
-npm run lint        # ESLint
-npm test            # Jest + supertest, нужна PostgreSQL по DATABASE_URL (см. .env)
-npm run test:ci     # то же с отчётом о покрытии (как в CI)
+npm run lint                 # ESLint
+npm test                     # Jest + supertest
+npm run test:ci              # то же с отчётом о покрытии (как в CI)
+npm run check:api-coverage   # каждый маршрут приложения имеет вызов в тестах — иначе код 1
+npm run report:api-coverage  # таблица «маршрут | покрыт | файл теста» (код всегда 0)
+npm run check:openapi        # каждый маршрут описан в docs/openapi.json — иначе код 1
+npm run report:openapi       # таблица «маршрут | описан в openapi» (код всегда 0)
+npm run verify               # lint → test → check:api-coverage → check:openapi
+npm run test:e2e             # сквозные тесты Playwright: поднимает стенд gtd_e2e на 127.0.0.1:3101
+npm run test:e2e:ui          # то же в интерактивном интерфейсе Playwright
 ```
 
-Тесты используют реальное приложение (`createApp()`) и реальную БД: `/health`,
-`/health/ready`, 401 без токена и с поддельным JWT, валидацию (400, mass assignment,
-битый JSON, 415), доступ к `/metrics` (401/403/200), счётчик запросов, CSP страницы
-`/dashboard`, `POST /debug/sentry-test` (401/403/500 + вызов отправки в Sentry).
+### Наборы тестов бэкенда (`tests/`)
+
+| Файл | Что проверяет |
+|---|---|
+| `auth.test.js`, `refreshCookie.test.js`, `cors.test.js` | регистрация, вход, ротация refresh-токена, блокировка, cookie, CORS |
+| `auth.preferences.test.js` | `PATCH /auth/me` — предпочтения `emailNotifications` |
+| `tasks.test.js` | CRUD задач: поля `projectId`, `waitingFor`, статусы `done`/`scheduled`, сброс флагов напоминаний, права |
+| `projects.test.js` | CRUD проектов, `stats`, доступ по ролям |
+| `notifications.test.js` | лента, `unread-count`, `read-all`, `/:id/read`, удаление |
+| `review.test.js` | еженедельный обзор: счётчики, overdue/dueSoon/staleWaiting, проекты |
+| `reminder.test.js`, `scheduler.test.js` | `processDueReminders` (уведомления, флаги, письма), `ReminderScheduler` (интервал, без наложения проходов) |
+| `mailer.test.js` | транспорты почты: настоящий локальный SMTP (конверт, тема, текст), `log`, `none` |
+| `models.test.js`, `unit/` | модели и связи; unit-тесты скриптов `check-api-coverage`, `check-openapi`, helpers БД, метрик, санитизации Sentry |
+| `health.test.js`, `metrics.test.js`, `sentryTest.test.js` | `/health`, `/health/ready`, доступ к `/metrics` (401/403/200), счётчик запросов, CSP `/dashboard`, `POST /debug/sentry-test` (401/403/500 + вызов Sentry) |
+
 Тестовые пользователи создаются с суффиксом `@jest.gtd.test` и удаляются после прогона.
 Jest запускается с `--experimental-vm-modules`: `sanitize-html` зависит от ESM-пакета.
+
+### Сквозные тесты (`e2e/`)
+
+Playwright + Chromium: `auth.spec.js` (вход и регистрация в браузере) и `tasks.spec.js`
+(создание и разбор задач). Конфигурация сама поднимает стенд: база `gtd_e2e`
+(`scripts/e2e-prepare.js`), API на `127.0.0.1:3101` с `REMINDER_POLL_SECONDS=1` и
+`REMINDER_MAIL_TRANSPORT=log`, собранный клиент на `127.0.0.1:4174` с
+`VITE_API_URL=http://127.0.0.1:3101` (`scripts/e2e-serve-client.js`).
+
+### Клиент (`client/`)
+
+```bash
+cd client
+npm test                 # Vitest: тесты рядом с компонентами, api/* подменяются vi.mock
+npm run test:coverage    # то же с покрытием
+npm run build            # сборка Vite
+npm run check:ui-coverage # каждый data-testid из client/src встречается хотя бы в одном тесте — иначе код 1
+npm run verify           # build → test → check:ui-coverage
+```
+
+### Проверка через Postman / Newman
+
+Импортировать `postman/gtd-secure-api.postman_collection.json` и запустить папки по
+порядку в Collection Runner. Скрипты тестов сами сохраняют токены и id в переменные
+коллекции. Из консоли:
+
+```bash
+npx newman run postman/gtd-secure-api.postman_collection.json --env-var baseUrl=http://localhost:3000
+```
+
+Коллекция: 141 запрос в 12 папках — служебное и Swagger, аутентификация, контексты
+и публичный каталог, задачи, проекты, уведомления, обзор недели, предпочтения
+(`PATCH /auth/me`), пользователи и роли, блокировка, выход, rate limiting: успех и
+401/403/404/409/413/415/423/429. Скрипты папок сами сохраняют токены (`accessToken`,
+`moderatorToken`, `adminToken`) и `id` ресурсов в переменные коллекции — сценарии
+авторизации работают при запуске папок по порядку.
+
+Папка «07. Rate limiting» исчерпывает лимит попыток входа с текущего IP на
+`RATE_LIMIT_WINDOW_MINUTES` минут — её запускают последней или перезапускают сервер.
+
+## Напоминания и почта
+
+Код — `src/reminder/`: `reminder.service.js` (логика прохода), `scheduler.js`
+(интервал), `mailer.js` (доставка писем).
+
+### Планировщик
+
+- Запускается в `src/server.js` только при `REMINDER_SCHEDULER=true`; остановка —
+  в graceful shutdown вместе с закрытием базы.
+- Каждые `REMINDER_POLL_SECONDS` секунд (1–3600, по умолчанию 30) выполняется проход
+  `processDueReminders({ now })`; новый проход не начинается, пока не закончился предыдущий.
+- Проход выбирает одним запросом до 200 задач (по `id ASC`) со статусом не `done`, где
+  наступил непустой `remindAt` и уведомление по нему ещё не создано (`remindedAt` пуст),
+  или наступила `dueDate` (`dueRemindedAt` пуст).
+- Для каждой задачи — отдельная транзакция: строка перечитывается с блокировкой на запись,
+  условие перепроверяется. Задаче с обоими условиями создаются два уведомления —
+  сначала `reminder`, затем `due`.
+- Уведомление: `type` = `reminder` / `due`, `title` — название задачи, `message` —
+  «Напоминание: {title}» / «Наступил срок: {title}», `fireFor` — дата, вызвавшая
+  уведомление. Уникальный индекс `(taskId, type, fireFor)` защищает от повторов:
+  параллельное срабатывание пропускается без ошибки.
+- После фиксации транзакции задача получает флаг `remindedAt` / `dueRemindedAt = now`,
+  поэтому одно напоминание срабатывает один раз. Если клиент меняет `remindAt` или
+  `dueDate` задачи, соответствующий флаг сбрасывается — напоминание сработает по новой дате.
+- Письмо отправляется после транзакции и только владельцам с включённым
+  `emailNotifications` (переключается `PATCH /auth/me`). Ошибка SMTP ловится,
+  пишется в журнал и в `errors` результата, обработка остальных продолжается.
+
+### Транспорты почты (`REMINDER_MAIL_TRANSPORT`)
+
+| Значение | Поведение |
+|---|---|
+| `log` | тот же текст письма дописывается в `mail.log` в каталоге `LOG_DIR` — для локальной разработки без SMTP |
+| `smtp` | nodemailer: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `auth` только когда `SMTP_USER` не пуст |
+| `none` | письма отключены, `sendReminder` возвращает `{ skipped: true }` (так настроены тесты) |
+
+Письмо: тема `GTD Tasks: Напоминание — {title}` / `GTD Tasks: Наступил срок — {title}`,
+текст и HTML-версия с экранированием, дата `fireFor` в UTC и — при заданном
+`PUBLIC_APP_URL` — ссылка `{PUBLIC_APP_URL}/tasks/{taskId}` на задачу в клиенте.
+
+Уведомления доступны клиенту через `GET /notifications`;
+описание маршрутов — [API.md](API.md), раздел «Уведомления и напоминания».
 
 ## Мониторинг и деплой
 
@@ -460,8 +601,10 @@ KUMA_USER=admin KUMA_PASS=... TELEGRAM_BOT_TOKEN=... TELEGRAM_CHAT_ID=... \
 ## Ограничения
 
 Схема БД создаётся `sequelize.sync()` при старте, миграций нет; добавленные
-позже столбцы (`contexts.isPublic`) дописываются в существующие таблицы при старте. Счётчики
-rate limiting хранятся в памяти процесса и сбрасываются при перезапуске; для
+позже столбцы (`contexts.isPublic`, `tasks.projectId`/`completedAt`/`previousStatus`/
+`waitingFor`/`remindedAt`/`dueRemindedAt`, `users.emailNotifications`) дописываются
+в существующие таблицы при старте (`ensureAddedColumns` в `src/models/index.js`).
+Счётчики rate limiting хранятся в памяти процесса и сбрасываются при перезапуске; для
 нескольких экземпляров нужен общий store (например, Redis).
 
 Описание эндпоинтов — в [API.md](API.md) и в Swagger UI (`/api-docs`).

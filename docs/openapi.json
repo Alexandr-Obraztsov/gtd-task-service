@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "GTD Task Service — безопасный REST API",
-    "version": "1.0.0",
-    "description": "JWT-аутентификация, роли user / moderator / admin, защита по OWASP API Top 10. Подробности — API.md."
+    "version": "1.1.0",
+    "description": "JWT-аутентификация, роли user / moderator / admin, задачи и проекты по GTD, напоминания с планировщиком и почтой, уведомления, еженедельный обзор, мониторинг. Подробности — API.md."
   },
   "servers": [
     {
@@ -24,7 +24,16 @@
       "name": "Контексты"
     },
     {
+      "name": "Проекты"
+    },
+    {
       "name": "Задачи"
+    },
+    {
+      "name": "Уведомления"
+    },
+    {
+      "name": "Обзор"
     }
   ],
   "paths": {
@@ -33,7 +42,7 @@
         "tags": [
           "Служебное"
         ],
-        "summary": "Проверка доступности",
+        "summary": "Проверка доступности (liveness)",
         "responses": {
           "200": {
             "description": "Сервис работает",
@@ -47,6 +56,270 @@
                       "example": "ok"
                     }
                   }
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": []
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "Служебное"
+        ],
+        "summary": "Проверка готовности (readiness): процесс и база данных",
+        "description": "Выполняет `SELECT 1` с таймаутом 3 с. 503 отдают, когда база недоступна; этот маршрут опрашивают Uptime Kuma, деплой и CI.",
+        "responses": {
+          "200": {
+            "description": "Готов к работе",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                },
+                "example": {
+                  "status": "ok",
+                  "uptimeSeconds": 360,
+                  "checks": {
+                    "database": {
+                      "status": "up",
+                      "latencyMs": 2
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "База данных недоступна",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                },
+                "example": {
+                  "status": "unavailable",
+                  "uptimeSeconds": 360,
+                  "checks": {
+                    "database": {
+                      "status": "down",
+                      "reason": "query_failed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": []
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "Служебное"
+        ],
+        "summary": "Снимок метрик приложения",
+        "description": "Доступ: заголовок `Bearer <METRICS_TOKEN>` (статический токен для сборщиков и дашборда) либо access-токен пользователя с ролью admin. Ответ с `Cache-Control: no-store`.",
+        "responses": {
+          "200": {
+            "description": "Метрики: версия, память процесса, load average, счётчики запросов по классам статуса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metrics"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "metricsToken": []
+          }
+        ]
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "tags": [
+          "Служебное"
+        ],
+        "summary": "HTML-дашборд метрик",
+        "description": "Единственная HTML-страница API: `text/html` со своей CSP (только собственные скрипты и стили). Данные дашборд берёт из `GET /metrics`, доступ к данным — по `METRICS_TOKEN` или токену admin.",
+        "responses": {
+          "200": {
+            "description": "HTML-страница дашборда",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": []
+      }
+    },
+    "/dashboard/dashboard.js": {
+      "get": {
+        "tags": [
+          "Служебное"
+        ],
+        "summary": "Скрипт дашборда",
+        "responses": {
+          "200": {
+            "description": "JavaScript-файл страницы дашборда",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": []
+      }
+    },
+    "/dashboard/dashboard.css": {
+      "get": {
+        "tags": [
+          "Служебное"
+        ],
+        "summary": "Стили дашборда",
+        "responses": {
+          "200": {
+            "description": "CSS-файл страницы дашборда",
+            "content": {
+              "text/css": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": []
+      }
+    },
+    "/debug/sentry-test": {
+      "post": {
+        "tags": [
+          "Служебное"
+        ],
+        "summary": "Искусственная ошибка для проверки Sentry (только admin)",
+        "description": "Бросает тестовую ошибку: ответ 500 с `INTERNAL_ERROR`, запись в журнал ошибок и событие в Sentry/GlitchTip. Тела запроса не требует.",
+        "responses": {
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api-docs": {
+      "get": {
+        "tags": [
+          "Служебное"
+        ],
+        "summary": "Swagger UI по спецификации OpenAPI",
+        "description": "HTML-страница документации; для неё действует отдельная CSP, разрешающая собственные скрипты, стили и inline-стили Swagger UI.",
+        "responses": {
+          "200": {
+            "description": "HTML-страница Swagger UI",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "security": []
+      }
+    },
+    "/api-docs/openapi.json": {
+      "get": {
+        "tags": [
+          "Служебное"
+        ],
+        "summary": "Спецификация OpenAPI 3.0 (docs/openapi.json)",
+        "responses": {
+          "200": {
+            "description": "JSON-спецификация",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
                 }
               }
             }
@@ -78,6 +351,16 @@
                     "user": {
                       "$ref": "#/components/schemas/User"
                     }
+                  }
+                },
+                "example": {
+                  "user": {
+                    "id": 4,
+                    "email": "ivan@example.com",
+                    "role": "user",
+                    "emailNotifications": true,
+                    "createdAt": "2026-10-06T08:16:28.081Z",
+                    "updatedAt": "2026-10-06T08:16:28.081Z"
                   }
                 }
               }
@@ -227,18 +510,87 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "user": {
-                      "$ref": "#/components/schemas/User"
-                    }
+                  "$ref": "#/components/schemas/UserEnvelope"
+                },
+                "example": {
+                  "user": {
+                    "id": 4,
+                    "email": "ivan@example.com",
+                    "role": "user",
+                    "emailNotifications": true,
+                    "createdAt": "2026-10-06T08:16:28.081Z",
+                    "updatedAt": "2026-10-06T08:16:28.081Z"
                   }
                 }
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Аутентификация"
+        ],
+        "summary": "Предпочтения уведомлений: включить или выключить письма напоминаний",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesInput"
+              },
+              "example": {
+                "emailNotifications": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Обновлённый профиль с полем emailNotifications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                },
+                "example": {
+                  "user": {
+                    "id": 4,
+                    "email": "ivan@example.com",
+                    "role": "user",
+                    "emailNotifications": false,
+                    "createdAt": "2026-10-06T08:16:28.081Z",
+                    "updatedAt": "2026-11-30T10:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         },
         "security": [
@@ -260,22 +612,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
+                  "$ref": "#/components/schemas/UserPage"
+                },
+                "example": {
+                  "items": [
                     {
-                      "$ref": "#/components/schemas/Page"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "items": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/User"
-                          }
-                        }
-                      }
+                      "id": 3,
+                      "email": "user@gtd.local",
+                      "role": "user",
+                      "emailNotifications": true,
+                      "createdAt": "2026-10-06T08:16:28.081Z",
+                      "updatedAt": "2026-10-06T08:16:28.081Z"
                     }
-                  ]
+                  ],
+                  "total": 1,
+                  "limit": 10,
+                  "offset": 0
                 }
               }
             }
@@ -367,14 +719,7 @@
         ],
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            }
+            "$ref": "#/components/parameters/IdPath"
           }
         ]
       },
@@ -382,10 +727,10 @@
         "tags": [
           "Пользователи"
         ],
-        "summary": "Удаление пользователя (только admin, roleGuard('admin'))",
+        "summary": "Удаление пользователя (только admin)",
         "responses": {
           "204": {
-            "description": "Удалён вместе с задачами, контекстами и сессиями"
+            "description": "Удалён вместе с задачами, проектами, контекстами и сессиями"
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -410,14 +755,7 @@
         ],
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            }
+            "$ref": "#/components/parameters/IdPath"
           }
         ]
       }
@@ -462,14 +800,7 @@
         ],
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            }
+            "$ref": "#/components/parameters/IdPath"
           }
         ],
         "requestBody": {
@@ -513,22 +844,19 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
+                  "$ref": "#/components/schemas/PublicContextPage"
+                },
+                "example": {
+                  "items": [
                     {
-                      "$ref": "#/components/schemas/Page"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "items": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/PublicContext"
-                          }
-                        }
-                      }
+                      "id": 3,
+                      "name": "@calls",
+                      "createdAt": "2026-10-06T08:16:28.081Z"
                     }
-                  ]
+                  ],
+                  "total": 1,
+                  "limit": 20,
+                  "offset": 0
                 }
               }
             }
@@ -544,23 +872,10 @@
         "security": [],
         "parameters": [
           {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
+            "$ref": "#/components/parameters/Limit"
           },
           {
-            "name": "offset",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0
-            }
+            "$ref": "#/components/parameters/Offset"
           }
         ]
       }
@@ -577,22 +892,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Page"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "items": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/Context"
-                          }
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/ContextPage"
                 }
               }
             }
@@ -623,23 +923,10 @@
             }
           },
           {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
+            "$ref": "#/components/parameters/Limit"
           },
           {
-            "name": "offset",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0
-            }
+            "$ref": "#/components/parameters/Offset"
           }
         ]
       },
@@ -727,14 +1014,7 @@
         ],
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            }
+            "$ref": "#/components/parameters/IdPath"
           }
         ]
       },
@@ -777,14 +1057,7 @@
         ],
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            }
+            "$ref": "#/components/parameters/IdPath"
           }
         ],
         "requestBody": {
@@ -830,14 +1103,570 @@
         ],
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ]
+      }
+    },
+    "/projects": {
+      "get": {
+        "tags": [
+          "Проекты"
+        ],
+        "summary": "Список проектов со статистикой",
+        "description": "Сортировка `name ASC, id ASC`; `user` видит только свои, `moderator` и `admin` — все или по `ownerId`. Каждый проект дополнен полем `stats`.",
+        "responses": {
+          "200": {
+            "description": "Страница проектов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": 1,
+                      "ownerId": 4,
+                      "name": "Курсовая работа",
+                      "description": "Разделы 1–3",
+                      "status": "active",
+                      "completedAt": null,
+                      "createdAt": "2026-11-01T09:00:00.000Z",
+                      "updatedAt": "2026-11-20T12:30:00.000Z",
+                      "stats": {
+                        "total": 5,
+                        "done": 2,
+                        "active": 3,
+                        "nextActionId": 42,
+                        "nextActionTitle": "Подготовить отчёт"
+                      }
+                    }
+                  ],
+                  "total": 1,
+                  "limit": 20,
+                  "offset": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ownerId",
+            "in": "query",
+            "description": "Только moderator/admin могут указать чужой id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ProjectStatus"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Проекты"
+        ],
+        "summary": "Создать проект",
+        "description": "Статус по умолчанию `active`; при создании сразу со статусом `done` сервер ставит `completedAt`.",
+        "responses": {
+          "201": {
+            "description": "Создан проект с stats",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectInput"
+              },
+              "example": {
+                "name": "Курсовая работа",
+                "description": "Разделы 1–3",
+                "status": "active"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{id}": {
+      "get": {
+        "tags": [
+          "Проекты"
+        ],
+        "summary": "Проект (владелец, moderator, admin)",
+        "responses": {
+          "200": {
+            "description": "Проект с stats",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Проекты"
+        ],
+        "summary": "Изменить проект (только владелец)",
+        "description": "Переход в статус `done` ставит `completedAt = now`, выход из `done` обнуляет его.",
+        "responses": {
+          "200": {
+            "description": "Проект с stats",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectPatch"
+              },
+              "example": {
+                "status": "done"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Проекты"
+        ],
+        "summary": "Удалить проект (владелец, admin)",
+        "description": "У задач этого проекта `projectId` становится `null` (сами задачи не удаляются).",
+        "responses": {
+          "204": {
+            "description": "Удалён"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ]
+      }
+    },
+    "/notifications": {
+      "get": {
+        "tags": [
+          "Уведомления"
+        ],
+        "summary": "Лента уведомлений текущего пользователя",
+        "description": "Уведомления строго личные: moderator и admin видят только свои. Сортировка `createdAt DESC, id DESC`; POST не существует — уведомления создаёт только планировщик напоминаний.",
+        "responses": {
+          "200": {
+            "description": "Страница уведомлений с счётчиком непрочитанных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": 7,
+                      "ownerId": 4,
+                      "taskId": 12,
+                      "type": "reminder",
+                      "title": "Подготовить отчёт",
+                      "message": "Напоминание: Подготовить отчёт",
+                      "fireFor": "2026-11-25T10:00:00.000Z",
+                      "readAt": null,
+                      "createdAt": "2026-11-25T10:00:01.000Z"
+                    }
+                  ],
+                  "total": 1,
+                  "unreadCount": 1,
+                  "limit": 50,
+                  "offset": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "unreadOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 2147483647
+              "maximum": 100,
+              "default": 50
             }
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ]
+      }
+    },
+    "/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "Уведомления"
+        ],
+        "summary": "Число непрочитанных уведомлений",
+        "responses": {
+          "200": {
+            "description": "Счётчик",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCount"
+                },
+                "example": {
+                  "unreadCount": 3
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/notifications/read-all": {
+      "patch": {
+        "tags": [
+          "Уведомления"
+        ],
+        "summary": "Отметить все свои уведомления прочитанными",
+        "description": "Все непрочитанные свои уведомления получают `readAt = now`. Тела запроса не требует.",
+        "responses": {
+          "204": {
+            "description": "Отмечены"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/notifications/{id}/read": {
+      "patch": {
+        "tags": [
+          "Уведомления"
+        ],
+        "summary": "Отметить одно уведомление прочитанным",
+        "description": "Только своё уведомление. Повторный вызов возвращает то же уведомление без изменений (идемпотентен).",
+        "responses": {
+          "200": {
+            "description": "Уведомление с readAt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notification"
+                },
+                "example": {
+                  "id": 7,
+                  "ownerId": 4,
+                  "taskId": 12,
+                  "type": "due",
+                  "title": "Подготовить отчёт",
+                  "message": "Наступил срок: Подготовить отчёт",
+                  "fireFor": "2026-11-26T18:00:00.000Z",
+                  "readAt": "2026-11-26T19:15:00.000Z",
+                  "createdAt": "2026-11-26T18:00:01.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ]
+      }
+    },
+    "/notifications/{id}": {
+      "delete": {
+        "tags": [
+          "Уведомления"
+        ],
+        "summary": "Удалить уведомление (только своё)",
+        "responses": {
+          "204": {
+            "description": "Удалено"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ]
+      }
+    },
+    "/review/weekly": {
+      "get": {
+        "tags": [
+          "Обзор"
+        ],
+        "summary": "Еженедельный обзор задач и проектов",
+        "description": "Данные только текущего пользователя. Параметры запроса не допускаются: любой query-параметр — 400.",
+        "responses": {
+          "200": {
+            "description": "Обзор недели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyReview"
+                },
+                "example": {
+                  "generatedAt": "2026-11-30T12:00:00.000Z",
+                  "period": {
+                    "from": "2026-11-23T12:00:00.000Z",
+                    "to": "2026-11-30T12:00:00.000Z"
+                  },
+                  "counts": {
+                    "inbox": 3,
+                    "next": 5,
+                    "waiting": 2,
+                    "scheduled": 4,
+                    "someday": 1,
+                    "done": 12
+                  },
+                  "completedLastWeek": 6,
+                  "overdue": [],
+                  "dueSoon": [],
+                  "projectsWithoutNext": [
+                    {
+                      "id": 1,
+                      "name": "Курсовая работа",
+                      "active": 3
+                    }
+                  ],
+                  "staleWaiting": [],
+                  "someday": [
+                    {
+                      "id": 2,
+                      "name": "Хобби",
+                      "description": "Когда-нибудь"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
           }
         ]
       }
@@ -854,22 +1683,32 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
+                  "$ref": "#/components/schemas/TaskPage"
+                },
+                "example": {
+                  "items": [
                     {
-                      "$ref": "#/components/schemas/Page"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "items": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/Task"
-                          }
-                        }
-                      }
+                      "id": 4,
+                      "title": "Подготовить отчёт",
+                      "notes": "",
+                      "status": "next",
+                      "dueDate": null,
+                      "remindAt": "2026-11-25T10:00:00.000Z",
+                      "contextId": 4,
+                      "projectId": 1,
+                      "completedAt": null,
+                      "previousStatus": null,
+                      "waitingFor": null,
+                      "remindedAt": null,
+                      "dueRemindedAt": null,
+                      "ownerId": 4,
+                      "createdAt": "2026-11-20T12:00:00.000Z",
+                      "updatedAt": "2026-11-20T12:00:00.000Z"
                     }
-                  ]
+                  ],
+                  "total": 1,
+                  "limit": 20,
+                  "offset": 0
                 }
               }
             }
@@ -906,6 +1745,14 @@
             }
           },
           {
+            "name": "projectId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
             "name": "ownerId",
             "in": "query",
             "description": "Только moderator/admin могут указать чужой id",
@@ -923,23 +1770,20 @@
             }
           },
           {
-            "name": "limit",
+            "name": "q",
             "in": "query",
+            "description": "Подстрока названия без учёта регистра, 1–100 символов",
             "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
             }
           },
           {
-            "name": "offset",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0
-            }
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
           }
         ]
       },
@@ -948,6 +1792,7 @@
           "Задачи"
         ],
         "summary": "Создать задачу",
+        "description": "Ссылка на чужой контекст или проект — 404 `NOT_FOUND`. Статус `scheduled` требует непустого `dueDate` (400).",
         "responses": {
           "201": {
             "description": "Создана",
@@ -990,6 +1835,7 @@
               "example": {
                 "title": "Подготовить отчёт",
                 "status": "next",
+                "projectId": 1,
                 "remindAt": "2026-10-07T09:00:00Z"
               }
             }
@@ -1009,22 +1855,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Page"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "items": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/Task"
-                          }
-                        }
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/TaskPage"
                 }
               }
             }
@@ -1043,23 +1874,10 @@
         ],
         "parameters": [
           {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
+            "$ref": "#/components/parameters/Limit"
           },
           {
-            "name": "offset",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0
-            }
+            "$ref": "#/components/parameters/Offset"
           }
         ]
       }
@@ -1101,14 +1919,7 @@
         ],
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            }
+            "$ref": "#/components/parameters/IdPath"
           }
         ]
       },
@@ -1117,6 +1928,7 @@
           "Задачи"
         ],
         "summary": "Заменить задачу целиком (владелец, admin)",
+        "description": "Полное обновление: обязателен `title`; не переданные записываемые поля (`notes`, `status`, `dueDate`, `remindAt`, `contextId`, `projectId`, `waitingFor`) сбрасываются к значениям по умолчанию. Поля `previousStatus`, `completedAt`, `remindedAt`, `dueRemindedAt` от клиента не принимаются.",
         "responses": {
           "200": {
             "description": "Задача",
@@ -1139,6 +1951,12 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         },
         "security": [
@@ -1148,14 +1966,7 @@
         ],
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            }
+            "$ref": "#/components/parameters/IdPath"
           }
         ],
         "requestBody": {
@@ -1172,14 +1983,14 @@
               }
             }
           }
-        },
-        "description": "Полное обновление: обязателен title, не переданные поля сбрасываются к значениям по умолчанию."
+        }
       },
       "patch": {
         "tags": [
           "Задачи"
         ],
         "summary": "Изменить задачу частично (владелец, admin)",
+        "description": "Переход в `done`: сервер ставит `completedAt = now` и запоминает `previousStatus`; выход из `done` обнуляет `completedAt`. Изменившийся `remindAt` сбрасывает `remindedAt`, изменившаяся `dueDate` — `dueRemindedAt`.",
         "responses": {
           "200": {
             "description": "Задача",
@@ -1202,6 +2013,12 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         },
         "security": [
@@ -1211,14 +2028,7 @@
         ],
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            }
+            "$ref": "#/components/parameters/IdPath"
           }
         ],
         "requestBody": {
@@ -1230,7 +2040,7 @@
               },
               "example": {
                 "status": "waiting",
-                "notes": "Жду данные"
+                "waitingFor": "Ответ рецензента"
               }
             }
           }
@@ -1265,14 +2075,7 @@
         ],
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2147483647
-            }
+            "$ref": "#/components/parameters/IdPath"
           }
         ],
         "description": "Удалять задачи может только администратор, в том числе чужие; остальные роли получают 403 ADMIN_ONLY."
@@ -1290,6 +2093,42 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "refreshToken"
+      },
+      "metricsToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Статический METRICS_TOKEN для /metrics или access-токен пользователя с ролью admin"
+      }
+    },
+    "parameters": {
+      "IdPath": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      "Offset": {
+        "name": "offset",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        }
       }
     },
     "schemas": {
@@ -1311,6 +2150,10 @@
               "admin"
             ]
           },
+          "emailNotifications": {
+            "type": "boolean",
+            "description": "Получать письма напоминаний"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1318,6 +2161,17 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "UserEnvelope": {
+        "type": "object",
+        "required": [
+          "user"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
           }
         }
       },
@@ -1357,6 +2211,18 @@
           "password": {
             "type": "string",
             "maxLength": 72
+          }
+        }
+      },
+      "PreferencesInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "emailNotifications"
+        ],
+        "properties": {
+          "emailNotifications": {
+            "type": "boolean"
           }
         }
       },
@@ -1450,6 +2316,119 @@
           }
         }
       },
+      "ProjectStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "someday",
+          "done"
+        ]
+      },
+      "ProjectStats": {
+        "type": "object",
+        "description": "Вычисляется сервером для каждого ответа с проектом",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Число задач проекта"
+          },
+          "done": {
+            "type": "integer",
+            "description": "Из них со статусом done"
+          },
+          "active": {
+            "type": "integer",
+            "description": "total − done"
+          },
+          "nextActionId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "id первой next-задачи (сортировка dueDate ASC NULLS LAST, id ASC); null, если её нет"
+          },
+          "nextActionTitle": {
+            "type": "string",
+            "nullable": true,
+            "description": "Название той же next-задачи"
+          }
+        }
+      },
+      "Project": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "ownerId": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProjectStatus"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/ProjectStats"
+          }
+        }
+      },
+      "ProjectInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProjectStatus"
+          }
+        }
+      },
+      "ProjectPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProjectStatus"
+          }
+        }
+      },
       "TaskStatus": {
         "type": "string",
         "enum": [
@@ -1490,6 +2469,40 @@
             "type": "integer",
             "nullable": true
           },
+          "projectId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Проект задачи; null после удаления проекта"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Когда задача стала done; ставит сервер"
+          },
+          "previousStatus": {
+            "$ref": "#/components/schemas/TaskStatus",
+            "nullable": true,
+            "description": "Статус до done; ставит сервер, только для чтения"
+          },
+          "waitingFor": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Кого или чего ждут (для статуса waiting)"
+          },
+          "remindedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Когда планировщик создал уведомление по remindAt; только для чтения"
+          },
+          "dueRemindedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Когда планировщик создал уведомление по dueDate; только для чтения"
+          },
           "ownerId": {
             "type": "integer"
           },
@@ -1525,16 +2538,28 @@
           "dueDate": {
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "nullable": true,
+            "description": "2000–2100 год; обязательна для статуса scheduled"
           },
           "remindAt": {
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "nullable": true,
+            "description": "2000–2100 год"
           },
           "contextId": {
             "type": "integer",
             "nullable": true
+          },
+          "projectId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Свой проект владельца задачи"
+          },
+          "waitingFor": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
           }
         }
       },
@@ -1558,16 +2583,409 @@
           "dueDate": {
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "nullable": true,
+            "description": "2000–2100 год; обязательна для статуса scheduled"
           },
           "remindAt": {
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "nullable": true,
+            "description": "2000–2100 год"
           },
           "contextId": {
             "type": "integer",
             "nullable": true
+          },
+          "projectId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "waitingFor": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200
+          }
+        }
+      },
+      "NotificationType": {
+        "type": "string",
+        "enum": [
+          "reminder",
+          "due"
+        ]
+      },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "ownerId": {
+            "type": "integer"
+          },
+          "taskId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "type": {
+            "$ref": "#/components/schemas/NotificationType"
+          },
+          "title": {
+            "type": "string",
+            "description": "Название задачи в момент срабатывания"
+          },
+          "message": {
+            "type": "string",
+            "description": "«Напоминание: {title}» или «Наступил срок: {title}»"
+          },
+          "fireFor": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Дата, вызвавшая уведомление (remindAt или dueDate)"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "null — не прочитано"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "NotificationPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "unreadCount",
+          "limit",
+          "offset"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "unreadCount": {
+            "type": "integer",
+            "description": "Число непрочитанных своих уведомлений независимо от фильтра unreadOnly"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          }
+        }
+      },
+      "UnreadCount": {
+        "type": "object",
+        "required": [
+          "unreadCount"
+        ],
+        "properties": {
+          "unreadCount": {
+            "type": "integer"
+          }
+        }
+      },
+      "Counts": {
+        "type": "object",
+        "description": "Число своих задач по каждому статусу",
+        "properties": {
+          "inbox": {
+            "type": "integer"
+          },
+          "next": {
+            "type": "integer"
+          },
+          "waiting": {
+            "type": "integer"
+          },
+          "scheduled": {
+            "type": "integer"
+          },
+          "someday": {
+            "type": "integer"
+          },
+          "done": {
+            "type": "integer"
+          }
+        }
+      },
+      "Period": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "to − 7 суток"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Момент формирования обзора"
+          }
+        }
+      },
+      "ReviewProject": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "integer",
+            "description": "Число незавершённых задач проекта (для someday-проектов поля нет)"
+          }
+        }
+      },
+      "SomedayProject": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "WeeklyReview": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/Counts"
+          },
+          "completedLastWeek": {
+            "type": "integer",
+            "description": "Число задач с completedAt в периоде"
+          },
+          "overdue": {
+            "type": "array",
+            "maxItems": 20,
+            "description": "Не done и dueDate < now; сортировка dueDate ASC",
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            }
+          },
+          "dueSoon": {
+            "type": "array",
+            "maxItems": 20,
+            "description": "Не done и dueDate в [now, now + 7 суток]; сортировка dueDate ASC",
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            }
+          },
+          "projectsWithoutNext": {
+            "type": "array",
+            "maxItems": 50,
+            "description": "Свои active-проекты с незавершёнными задачами и без ни одной next; name ASC",
+            "items": {
+              "$ref": "#/components/schemas/ReviewProject"
+            }
+          },
+          "staleWaiting": {
+            "type": "array",
+            "maxItems": 20,
+            "description": "waiting, updatedAt < now − 14 суток; сортировка updatedAt ASC",
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            }
+          },
+          "someday": {
+            "type": "array",
+            "maxItems": 50,
+            "description": "Свои проекты со статусом someday; name ASC",
+            "items": {
+              "$ref": "#/components/schemas/SomedayProject"
+            }
+          }
+        }
+      },
+      "Readiness": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ]
+          },
+          "uptimeSeconds": {
+            "type": "integer"
+          },
+          "checks": {
+            "type": "object",
+            "properties": {
+              "database": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "up",
+                      "down"
+                    ]
+                  },
+                  "latencyMs": {
+                    "type": "integer",
+                    "description": "Только при status=up"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "timeout",
+                      "query_failed"
+                    ],
+                    "description": "Только при status=down"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Metrics": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "service": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "release": {
+                "type": "string"
+              },
+              "environment": {
+                "type": "string"
+              }
+            }
+          },
+          "uptimeSeconds": {
+            "type": "integer"
+          },
+          "process": {
+            "type": "object",
+            "properties": {
+              "pid": {
+                "type": "integer"
+              },
+              "node": {
+                "type": "string"
+              },
+              "memory": {
+                "type": "object",
+                "properties": {
+                  "rssMb": {
+                    "type": "number"
+                  },
+                  "heapTotalMb": {
+                    "type": "number"
+                  },
+                  "heapUsedMb": {
+                    "type": "number"
+                  },
+                  "externalMb": {
+                    "type": "number"
+                  },
+                  "arrayBuffersMb": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          },
+          "system": {
+            "type": "object",
+            "properties": {
+              "loadAverage": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "freeMemoryMb": {
+                "type": "number"
+              },
+              "totalMemoryMb": {
+                "type": "number"
+              },
+              "cpuCount": {
+                "type": "integer"
+              }
+            }
+          },
+          "requests": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "inFlight": {
+                "type": "integer"
+              },
+              "byStatusClass": {
+                "type": "object",
+                "properties": {
+                  "1xx": {
+                    "type": "integer"
+                  },
+                  "2xx": {
+                    "type": "integer"
+                  },
+                  "3xx": {
+                    "type": "integer"
+                  },
+                  "4xx": {
+                    "type": "integer"
+                  },
+                  "5xx": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "averageDurationMs": {
+                "type": "number"
+              },
+              "sinceSeconds": {
+                "type": "integer"
+              }
+            }
           }
         }
       },
@@ -1588,6 +3006,96 @@
             "type": "integer"
           }
         }
+      },
+      "UserPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ContextPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Context"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "PublicContextPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PublicContext"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ProjectPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "TaskPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          }
+        ]
       },
       "Error": {
         "type": "object",
@@ -1614,6 +3122,9 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
                     }
                   }
                 }
@@ -1630,6 +3141,19 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "VALIDATION_ERROR",
+                "message": "Некорректные данные запроса",
+                "details": [
+                  {
+                    "location": "query",
+                    "field": "limit",
+                    "message": "\"limit\" должно быть больше или равно 1"
+                  }
+                ]
+              }
             }
           }
         }
@@ -1640,16 +3164,28 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "TOKEN_MISSING",
+                "message": "Требуется токен доступа"
+              }
             }
           }
         }
       },
       "Forbidden": {
-        "description": "Недостаточно прав или чужой ресурс. Коды: INSUFFICIENT_ROLE, FOREIGN_RESOURCE, CORS_REJECTED",
+        "description": "Недостаточно прав или чужой ресурс. Коды: INSUFFICIENT_ROLE, FOREIGN_RESOURCE, ADMIN_ONLY, CORS_REJECTED",
         "content": {
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "FOREIGN_RESOURCE",
+                "message": "Нет доступа к чужому ресурсу"
+              }
             }
           }
         }
@@ -1660,6 +3196,12 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "NOT_FOUND",
+                "message": "Проект с id=999999 не найден"
+              }
             }
           }
         }
@@ -1670,6 +3212,12 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "CONFLICT",
+                "message": "Пользователь с таким email уже существует"
+              }
             }
           }
         }
@@ -1710,6 +3258,32 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Непредвиденная ошибка. Коды: INTERNAL_ERROR; в development добавляется блок debug",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "INTERNAL_ERROR",
+                "message": "Внутренняя ошибка сервера"
+              }
+            }
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "description": "Сервис не готов: недоступна база данных",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Readiness"
             }
           }
         }
