@@ -1,3 +1,5 @@
+// Помощник для тестов конфигурации: подставляет изолированное окружение
+// и требует модуль заново, чтобы он перечитал переменные процесса.
 const BASE_ENV = Object.freeze({
   NODE_ENV: 'test',
   DATABASE_URL: 'postgres://u:p@127.0.0.1:1/none',
@@ -11,10 +13,8 @@ function loadFresh(modulePath, overrides = {}) {
   const keys = ['COOKIE_SAMESITE', 'DATABASE_SSL', ...Object.keys(BASE_ENV), ...Object.keys(overrides)];
   keys.forEach((key) => delete process.env[key]);
   Object.assign(process.env, BASE_ENV, overrides);
-  Object.keys(require.cache)
-    .filter((file) => file.includes('/src/'))
-    .forEach((file) => delete require.cache[file]);
+  jest.resetModules();
   return require(modulePath);
 }
 
-module.exports = { loadFresh };
+module.exports = { loadFresh, BASE_ENV };

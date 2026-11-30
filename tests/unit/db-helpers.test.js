@@ -1,0 +1,63 @@
+const {
+  prepareDatabase,
+  createUser,
+  createContext,
+  createTask,
+  authHeader,
+  cleanupDatabase,
+  closeDatabase,
+  TEST_PASSWORD,
+} = require('../helpers/db');
+
+beforeAll(prepareDatabase);
+afterAll(async () => {
+  await cleanupDatabase();
+  await closeDatabase();
+});
+
+describe('authHeader', () => {
+  test('формирует заголовок Authorization с Bearer-токеном', () => {
+    expect(authHeader('abc.def.ghi')).toEqual({ Authorization: 'Bearer abc.def.ghi' });
+  });
+});
+
+describe('createUser', () => {
+  test('возвращает id пользователя вместе с email и паролем', async () => {
+    const user = await createUser();
+    expect(Number.isInteger(user.id)).toBe(true);
+    expect(user.id).toBeGreaterThan(0);
+    expect(user.email).toMatch(/@jest\.gtd\.test$/);
+    expect(user.password).toBe(TEST_PASSWORD);
+  });
+});
+
+describe('createContext', () => {
+  test('создаёт приватный контекст владельца с уникальным именем', async () => {
+    const user = await createUser();
+    const context = await createContext(user.id);
+    expect(context.ownerId).toBe(user.id);
+    expect(context.name).toBeTruthy();
+    expect(context.isPublic).toBe(false);
+  });
+
+  test('overrides перекрывают значения по умолчанию', async () => {
+    const user = await createUser();
+    const context = await createContext(user.id, { name: 'Дом', isPublic: true });
+    expect(context.name).toBe('Дом');
+    expect(context.isPublic).toBe(true);
+  });
+});
+
+describe('createTask', () => {
+  test('создаёт задачу владельца со названием по умолчанию и переопределениями', async () => {
+    const user = await createUser();
+    const task = await createTask(user.id);
+    expect(task.ownerId).toBe(user.id);
+    expect(task.title).toBeTruthy();
+    expect(task.status).toBe('inbox');
+
+    const scheduled = await createTask(user.id, { status: 'next', notes: 'заметка' });
+    expect(scheduled.status).toBe('next');
+    expect(scheduled.notes).toBe('заметка');
+  });
+});

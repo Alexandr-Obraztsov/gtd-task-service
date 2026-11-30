@@ -67,7 +67,7 @@ describe('Валидация входных данных', () => {
 describe('Вход', () => {
   test('верные данные дают access-токен и refresh-cookie с HttpOnly', async () => {
     const credentials = await createUser();
-    const response = await request(app).post('/auth/login').send(credentials);
+    const response = await request(app).post('/auth/login').send({ email: credentials.email, password: credentials.password });
     expect(response.status).toBe(200);
     expect(response.body.tokenType).toBe('Bearer');
     expect(response.body.accessToken).toEqual(expect.any(String));
@@ -77,7 +77,7 @@ describe('Вход', () => {
 
   test('неверный пароль даёт 401 без раскрытия причины', async () => {
     const credentials = await createUser();
-    const response = await request(app).post('/auth/login').send({ ...credentials, password: 'Wrong#Pass999' });
+    const response = await request(app).post('/auth/login').send({ email: credentials.email, password: 'Wrong#Pass999' });
     expect(response.status).toBe(401);
     expect(JSON.stringify(response.body)).not.toMatch(/passwordHash|stack/);
   });

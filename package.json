@@ -12,8 +12,14 @@
     "db:down": "docker compose down",
     "lint": "eslint .",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
-    "test:api": "node --test \"test/*.test.js\"",
-    "test:ci": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --ci --coverage"
+    "test:ci": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --ci --coverage",
+    "check:api-coverage": "node scripts/check-api-coverage.js",
+    "report:api-coverage": "node scripts/check-api-coverage.js --report",
+    "check:openapi": "node scripts/check-openapi.js",
+    "report:openapi": "node scripts/check-openapi.js --report",
+    "verify": "npm run lint && npm test && npm run check:api-coverage && npm run check:openapi",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "license": "ISC",
   "dependencies": {
@@ -43,6 +49,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
     "eslint": "^10.13.0",
     "globals": "^17.13.0",
     "jest": "^30.5.2",
