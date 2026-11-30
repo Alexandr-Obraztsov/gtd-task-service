@@ -17,3 +17,7 @@ reports/**/main.pdf
 reports/**/report.tex
 reports/**/report.log
 reports/**/report.pdf
+
+# сквозные тесты: результаты прогонов и отчёт Playwright
+e2e/.results/
+playwright-report/
