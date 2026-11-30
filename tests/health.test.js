@@ -1,3 +1,8 @@
+// Маршрут | случаи (код ответа) | названия тестов
+// GET /health | 200 ({status:"ok"}, заголовки безопасности, без утечки стека), 400 (лишний query-параметр) | «отвечает 200 и {status: "ok"}…», «отдаёт заголовки безопасности…», «отклоняет лишние query-параметры…»
+// GET /health/ready | 200 + database up (сценарий 503 при недоступной базе — tests/readiness.test.js) | «проверяет БД и возвращает 200 со статусом up»
+// (прочее) | 404 NOT_FOUND JSON для неизвестных маршрутов | «возвращают 404 в едином JSON-формате»
+
 const request = require('supertest');
 const createApp = require('../src/app');
 const { prepareDatabase, closeDatabase } = require('./helpers/db');

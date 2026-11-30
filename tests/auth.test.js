@@ -1,3 +1,10 @@
+// Маршрут | случаи (код ответа) | названия тестов
+// GET /tasks, GET /contexts, GET /users, GET /auth/me | 401 TOKEN_MISSING (без токена на каждом маршруте) | «GET %s без токена даёт 401 TOKEN_MISSING»
+// GET /tasks | 401 TOKEN_INVALID (некорректный заголовок Authorization, подделанный JWT) | «некорректный заголовок Authorization даёт 401», «подделанный JWT отклоняется»
+// POST /auth/register | 201 (успех: публичный пользователь без passwordHash), 409 CONFLICT (email занят), 413 PAYLOAD_TOO_LARGE (тело больше 10kb) | «корректные данные дают 201…», «повторный email даёт 409 CONFLICT», «тело больше 10kb даёт 413…»
+// POST /auth/register | 400 (слабый пароль и неверный email; mass assignment) | «регистрация со слабым паролем…», «лишнее поле в теле запроса…»
+// POST /auth/login | 200 (access-токен и refresh-cookie с HttpOnly), 401 (неверный пароль), 400 (битый JSON), 415 (не-JSON Content-Type) | «верные данные дают access-токен…», «неверный пароль даёт 401…», «битый JSON даёт 400…», «не-JSON Content-Type даёт 415»
+
 const request = require('supertest');
 const createApp = require('../src/app');
 const { prepareDatabase, cleanupDatabase, closeDatabase, createUser, TEST_PASSWORD } = require('./helpers/db');
@@ -61,6 +68,35 @@ describe('Валидация входных данных', () => {
   test('не-JSON Content-Type даёт 415', async () => {
     const response = await request(app).post('/auth/login').set('Content-Type', 'text/plain').send('email=a');
     expect(response.status).toBe(415);
+  });
+});
+
+describe('Регистрация', () => {
+  test('корректные данные дают 201 и публичного пользователя без хеша пароля', async () => {
+    const email = `new-user-${process.pid}-${Date.now()}@jest.gtd.test`;
+    const response = await request(app).post('/auth/register').send({ email, password: TEST_PASSWORD });
+    expect(response.status).toBe(201);
+    expect(response.body.user.email).toBe(email);
+    expect(response.body.user.role).toBe('user');
+    expect(response.body.user).not.toHaveProperty('passwordHash');
+    expect(response.body.user.id).toEqual(expect.any(Number));
+  });
+
+  test('повторный email даёт 409 CONFLICT', async () => {
+    const credentials = await createUser();
+    const response = await request(app)
+      .post('/auth/register')
+      .send({ email: credentials.email, password: TEST_PASSWORD });
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('CONFLICT');
+  });
+
+  test('тело больше 10kb даёт 413 PAYLOAD_TOO_LARGE', async () => {
+    const response = await request(app)
+      .post('/auth/register')
+      .send({ email: 'big@jest.gtd.test', password: TEST_PASSWORD, notes: 'x'.repeat(20 * 1024) });
+    expect(response.status).toBe(413);
+    expect(response.body.error.code).toBe('PAYLOAD_TOO_LARGE');
   });
 });
 

@@ -1,3 +1,6 @@
+// Маршрут | случаи (код ответа) | названия тестов
+// POST /debug/sentry-test | 401 (без токена; Sentry не вызывается), 403 (роль user), 400 (лишний query-параметр: валидация до обработчика), 500 (admin: ошибка передаётся в Sentry), 404 (GET не поддерживается) | «без токена — 401…», «обычному пользователю — 403…», «лишний query-параметр даёт 400…», «GET не поддерживается…», «администратору возвращает 500…»
+
 const request = require('supertest');
 const createApp = require('../src/app');
 const sentry = require('../src/utils/sentry');
@@ -27,6 +30,15 @@ describe('POST /debug/sentry-test', () => {
     const token = await loginAs(app, ROLES.USER);
     const response = await request(app).post('/debug/sentry-test').set(bearer(token));
     expect(response.status).toBe(403);
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  test('лишний query-параметр даёт 400 (валидация до тестовой ошибки, Sentry не вызывается)', async () => {
+    const capture = jest.spyOn(sentry, 'captureException');
+    const token = await loginAs(app, ROLES.ADMIN);
+    const response = await request(app).post('/debug/sentry-test?x=1').set(bearer(token));
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
     expect(capture).not.toHaveBeenCalled();
   });
 

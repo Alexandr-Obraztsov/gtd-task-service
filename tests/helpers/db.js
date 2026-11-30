@@ -100,7 +100,7 @@ async function loginAs(app, role) {
   const credentials = await createUser(role);
   const response = await request(app).post('/auth/login').send({ email: credentials.email, password: credentials.password });
   if (response.status !== 200) {
-    throw new Error(`Не удалось войти в тесте: ${response.status}`);
+    throw new Error(`Не удалось войти в тесте: ${response.status} ${JSON.stringify(response.body)}`);
   }
   return response.body.accessToken;
 }

@@ -6,7 +6,7 @@ const { ROLES } = require('../src/utils/roles');
 
 // Маршрут | случаи (код ответа) | названия тестов
 // PATCH /auth/me | 200 (переключение emailNotifications в false и в true, публичное представление пользователя), 401, 400 (нет обязательного поля, не boolean, неизвестное поле) | «PATCH меняет emailNotifications и отдаёт публичного пользователя», «PATCH переключает emailNotifications обратно в true», «PATCH /auth/me: без токена 401», «PATCH без поля emailNotifications даёт 400», «PATCH с не-boolean значением даёт 400», «PATCH с неизвестным полем даёт 400»
-// GET /auth/me | 200 (содержит emailNotifications после PATCH) | «GET /auth/me содержит emailNotifications после PATCH»
+// GET /auth/me | 200 (содержит emailNotifications после PATCH), 400 (любой query-параметр: схема источника обязана быть пустой) | «GET /auth/me содержит emailNotifications после PATCH», «GET /auth/me: лишний query-параметр даёт 400»
 
 const app = createApp();
 
@@ -103,5 +103,14 @@ describe('GET /auth/me', () => {
     expect(response.status).toBe(200);
     expect(response.body.user.id).toBe(user.id);
     expect(response.body.user.emailNotifications).toBe(false);
+  });
+
+  test('GET /auth/me: лишний query-параметр даёт 400', async () => {
+    const { token } = await login(ROLES.USER);
+
+    const response = await request(app).get('/auth/me?debug=1').set(authHeader(token));
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });
 });
