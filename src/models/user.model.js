@@ -1,7 +1,7 @@
 const { DataTypes, Model } = require('sequelize');
 const { ROLES, ROLE_VALUES } = require('../utils/roles');
 
-const PUBLIC_FIELDS = Object.freeze(['id', 'email', 'role', 'createdAt', 'updatedAt']);
+const PUBLIC_FIELDS = Object.freeze(['id', 'email', 'role', 'emailNotifications', 'createdAt', 'updatedAt']);
 
 class User extends Model {
   isLocked(now = new Date()) {
@@ -33,6 +33,7 @@ function initUserModel(sequelize) {
       failedAttempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       lockUntil: { type: DataTypes.DATE, allowNull: true },
       lastLoginAt: { type: DataTypes.DATE, allowNull: true },
+      emailNotifications: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     },
     { sequelize, modelName: 'User', tableName: 'users' },
   );

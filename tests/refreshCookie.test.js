@@ -36,6 +36,13 @@ describe('Параметры refresh-cookie', () => {
     expect(options.secure).toBe(true);
   });
 
+  test('COOKIE_SAMESITE=lax (один домен, переходы по ссылке): SameSite=Lax без Secure', () => {
+    const options = captureCookie({ COOKIE_SAMESITE: 'lax' });
+    expect(options.sameSite).toBe('lax');
+    expect(options.secure).toBe(false);
+    expect(options.httpOnly).toBe(true);
+  });
+
   test('недопустимое значение COOKIE_SAMESITE отвергается при старте', () => {
     expect(() => captureCookie({ COOKIE_SAMESITE: 'whatever' })).toThrow(/COOKIE_SAMESITE/);
   });

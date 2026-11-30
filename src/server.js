@@ -5,6 +5,7 @@ initSentry();
 const config = require('./config/env');
 const createApp = require('./app');
 const { sequelize, syncDatabase } = require('./models');
+const { ReminderScheduler } = require('./reminder/scheduler');
 const { logger, flushLogs, isRemoteLoggingEnabled } = require('./utils/logger');
 
 const SHUTDOWN_SIGNALS = Object.freeze(['SIGINT', 'SIGTERM']);
@@ -18,10 +19,15 @@ async function flushTelemetry() {
   await Promise.allSettled([flushSentry(), flushLogs()]);
 }
 
-function registerShutdown(server) {
+function registerShutdown(server, scheduler) {
   const shutdown = (signal) => {
     logger.info('shutdown_started', { signal });
     server.close(async () => {
+      // Планировщик останавливается там же, где закрывается база:
+      // очищает интервал и дожидается текущего прохода.
+      if (scheduler) {
+        await scheduler.stop();
+      }
       await sequelize.close();
       await flushTelemetry();
       process.exit(0);
@@ -50,6 +56,12 @@ function registerCrashHandlers() {
 async function start() {
   registerCrashHandlers();
   await connectDatabase();
+  let scheduler = null;
+  if (config.reminder.scheduler) {
+    scheduler = new ReminderScheduler({ intervalSeconds: config.reminder.pollSeconds });
+    scheduler.start();
+    logger.info('reminder_scheduler_enabled', { transport: config.reminder.mailTransport });
+  }
   const server = createApp().listen(config.port, () => {
     logger.info('server_started', {
       port: config.port,
@@ -58,9 +70,10 @@ async function start() {
       sentry: Boolean(config.sentry.dsn),
       remoteLogs: isRemoteLoggingEnabled,
       metrics: Boolean(config.metricsToken),
+      reminders: Boolean(scheduler),
     });
   });
-  registerShutdown(server);
+  registerShutdown(server, scheduler);
 }
 
 start().catch(async (error) => {

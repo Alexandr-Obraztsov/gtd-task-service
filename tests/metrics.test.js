@@ -1,3 +1,8 @@
+// Маршрут | случаи (код ответа) | названия тестов
+// GET /metrics | 401 (нет токена, неверный METRICS_TOKEN), 403 (роль user), 200 (admin-токен и METRICS_TOKEN: uptime, память, счётчики, no-store, без секретов), 400 (лишний query) | «без токена — 401», «с неверным METRICS_TOKEN — 401», «токен пользователя с ролью user — 403», «токен администратора — 200», «лишний query-параметр…», «с METRICS_TOKEN возвращает uptime…», «счётчик растёт…», «обращения к самим метрикам…», «ответ не содержит секретов…»
+// GET /dashboard | 200 (HTML без данных, жёсткая CSP), 400 (лишний query-параметр), 404 (обход пути) | «отдаёт HTML-страницу…», «лишний query-параметр даёт 400», «не отдаёт произвольные файлы…»
+// GET /dashboard/dashboard.js, GET /dashboard/dashboard.css | 200 (javascript/css) | «отдаёт скрипт и стили страницы»
+
 const request = require('supertest');
 const createApp = require('../src/app');
 const metrics = require('../src/monitoring/metrics');
@@ -96,6 +101,12 @@ describe('GET /dashboard', () => {
     expect(csp).not.toContain('unsafe-inline');
     expect(response.text).toContain('/dashboard/dashboard.js');
     expect(response.text).not.toMatch(/<script>[^<]/);
+  });
+
+  test('лишний query-параметр даёт 400', async () => {
+    const response = await request(app).get('/dashboard?debug=1');
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });
 
   test('отдаёт скрипт и стили страницы', async () => {

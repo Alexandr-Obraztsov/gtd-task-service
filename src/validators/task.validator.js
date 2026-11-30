@@ -8,11 +8,14 @@ const status = Joi.string().valid(...TASK_STATUS_VALUES);
 const boundedDate = Joi.date().iso().min('2000-01-01T00:00:00Z').max('2100-12-31T23:59:59Z');
 const isoDate = boundedDate.allow(null);
 const contextId = id.allow(null);
+const projectId = id.allow(null);
+const waitingFor = Joi.string().trim().max(200).allow(null, '');
 
 const list = {
   query: Joi.object({
     status,
     contextId,
+    projectId,
     ownerId: id,
     dueBefore: boundedDate,
     q: Joi.string().trim().min(1).max(100),
@@ -36,6 +39,8 @@ const create = {
     dueDate: isoDate,
     remindAt: isoDate,
     contextId,
+    projectId,
+    waitingFor,
   }),
 };
 
@@ -48,6 +53,8 @@ const update = {
     dueDate: isoDate,
     remindAt: isoDate,
     contextId,
+    projectId,
+    waitingFor,
   }).min(1),
 };
 

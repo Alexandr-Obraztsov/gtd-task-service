@@ -1,7 +1,7 @@
 const { Client } = require('pg');
 const { Op } = require('sequelize');
 const request = require('supertest');
-const { sequelize, syncDatabase, User, Context, Task } = require('../../src/models');
+const { sequelize, syncDatabase, User, Context, Task, Project, Notification } = require('../../src/models');
 const { hashPassword } = require('../../src/utils/password');
 const { ROLES } = require('../../src/utils/roles');
 
@@ -69,6 +69,29 @@ async function createTask(ownerId, overrides = {}) {
   });
 }
 
+async function createProject(ownerId, overrides = {}) {
+  counter += 1;
+  return Project.create({
+    ownerId,
+    name: `Проект-${process.pid}-${Date.now()}-${counter}`,
+    ...overrides,
+  });
+}
+
+// Уведомления в тестах создаются только через модель: клиент POST не имеет,
+// они появляются от планировщика (задача 8).
+async function createNotification(ownerId, overrides = {}) {
+  counter += 1;
+  const title = `Уведомление-${process.pid}-${Date.now()}-${counter}`;
+  return Notification.create({
+    ownerId,
+    type: 'reminder',
+    title,
+    message: `Напоминание: ${title}`,
+    ...overrides,
+  });
+}
+
 function authHeader(token) {
   return { Authorization: `Bearer ${token}` };
 }
@@ -77,7 +100,7 @@ async function loginAs(app, role) {
   const credentials = await createUser(role);
   const response = await request(app).post('/auth/login').send({ email: credentials.email, password: credentials.password });
   if (response.status !== 200) {
-    throw new Error(`Не удалось войти в тесте: ${response.status}`);
+    throw new Error(`Не удалось войти в тесте: ${response.status} ${JSON.stringify(response.body)}`);
   }
   return response.body.accessToken;
 }
@@ -96,6 +119,8 @@ module.exports = {
   createUser,
   createContext,
   createTask,
+  createProject,
+  createNotification,
   authHeader,
   loginAs,
   cleanupDatabase,
