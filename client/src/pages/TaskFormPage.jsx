@@ -62,6 +62,15 @@ export default function TaskFormPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [form, setForm] = useState(() => ({ ...EMPTY_FORM, projectId: presetProjectId(searchParams) }));
+
+  // Предзаполнение проекта синхронизируется с параметрами URL (замечание 5а ревью):
+  // ссылка «Добавить задачу» из карточки проекта может прийти на уже открытую
+  // форму — тогда компонент не перемонтируется, и одного начального состояния
+  // недостаточно. В режиме редактирования проект задаёт сама задача.
+  useEffect(() => {
+    if (isEdit) return undefined;
+    setForm((current) => ({ ...current, projectId: presetProjectId(searchParams) }));
+  }, [searchParams, isEdit]);
   const [contexts, setContexts] = useState([]);
   const [contextsFailed, setContextsFailed] = useState(false);
   const [contextsKey, setContextsKey] = useState(0);

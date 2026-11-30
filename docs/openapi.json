@@ -851,7 +851,8 @@
                     {
                       "id": 3,
                       "name": "@calls",
-                      "createdAt": "2026-10-06T08:16:28.081Z"
+                      "createdAt": "2026-10-06T08:16:28.081Z",
+                      "ownerId": 2
                     }
                   ],
                   "total": 1,
@@ -2275,6 +2276,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "ownerId": {
+            "type": "integer",
+            "description": "Владелец контекста: клиент помечает «Ваш» в публичном каталоге по принадлежности"
           },
           "createdAt": {
             "type": "string",

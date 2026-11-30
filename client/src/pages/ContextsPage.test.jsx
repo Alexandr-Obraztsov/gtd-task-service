@@ -243,6 +243,14 @@ test('contexts-public-add — «Добавить себе» создаёт ко�
   expect(contextsApi.listPublicContexts).toHaveBeenCalledTimes(1);
 });
 
+// Замечание 5в ревью: копия из публичного каталога будет частной, даже если
+// сам контекст публичный — об этом говорит подсказка кнопки.
+test('contexts-public-add — подсказка кнопки предупреждает о частной копии', async () => {
+  renderContextsPage();
+  const add = await screen.findByTestId('contexts-public-add');
+  expect(add).toHaveAttribute('title', 'Добавить себе как частный контекст');
+});
+
 test('contexts-public-add — при 409 показывает «Такой контекст у вас уже есть»', async () => {
   const user = userEvent.setup();
   contextsApi.createContext.mockRejectedValueOnce(apiError(409, 'CONFLICT', 'Запись с такими данными уже существует'));

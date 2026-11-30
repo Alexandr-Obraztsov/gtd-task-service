@@ -2,7 +2,7 @@
 import { renderWithProviders } from '../test/render';
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes } from 'react-router-dom';
 import TaskFormPage from './TaskFormPage';
 
 const mocks = vi.hoisted(() => ({
@@ -402,4 +402,56 @@ test('task-form-projects-retry — ошибка загрузки проекто�
   await user.click(screen.getByTestId('task-form-projects-retry'));
   expect(await screen.findByRole('option', { name: 'Ремонт' })).toBeInTheDocument();
   expect(screen.queryByTestId('task-form-projects-error')).not.toBeInTheDocument();
+});
+
+// Замечание 5а ревью: «?projectId=» синхронизируется с URL эффектом — переход по
+// ссылке на уже открытую форму не перемонтирует компонент, одного начального
+// состояния недостаточно. Ссылка ведёт с /tasks/new на ту же форму с параметром.
+function FormWithLinks() {
+  return (
+    <>
+      <Link to="/tasks/new?projectId=7">открыть с проектом</Link>
+      <Link to="/tasks/new">открыть без проекта</Link>
+      <TaskFormPage />
+    </>
+  );
+}
+
+function renderFormWithLinks(route = '/tasks/new') {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/tasks/new" element={<FormWithLinks />} />
+      <Route path="/tasks/:id" element={<div>страница-задачи</div>} />
+    </Routes>,
+    { route },
+  );
+}
+
+test('task-form-project — «?projectId=» применяется и на уже открытой форме, без перемонтирования', async () => {
+  const user = userEvent.setup();
+  renderFormWithLinks();
+  // Селект показывает значение, только когда опции проектов уже загружены.
+  expect(await screen.findByRole('option', { name: 'Ремонт' })).toBeInTheDocument();
+  expect(screen.getByTestId('task-form-project')).toHaveValue('');
+
+  await user.click(screen.getByRole('link', { name: 'открыть с проектом' }));
+  expect(screen.getByTestId('task-form-project')).toHaveValue('7');
+
+  await fillTitle(user);
+  await user.click(screen.getByTestId('task-form-submit'));
+  expect(mocks.createTask).toHaveBeenCalledWith(expect.objectContaining({ projectId: 7 }));
+});
+
+test('task-form-project — снятие «?projectId=» с URL сбрасывает предзаполненный проект', async () => {
+  const user = userEvent.setup();
+  renderFormWithLinks('/tasks/new?projectId=7');
+  expect(await screen.findByRole('option', { name: 'Ремонт' })).toBeInTheDocument();
+  expect(screen.getByTestId('task-form-project')).toHaveValue('7');
+
+  await user.click(screen.getByRole('link', { name: 'открыть без проекта' }));
+  expect(screen.getByTestId('task-form-project')).toHaveValue('');
+
+  await fillTitle(user);
+  await user.click(screen.getByTestId('task-form-submit'));
+  expect(mocks.createTask).toHaveBeenCalledWith(expect.objectContaining({ projectId: null }));
 });

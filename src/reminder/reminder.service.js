@@ -31,19 +31,32 @@ function dueTasksWhere(now) {
   };
 }
 
+// Sequelize отдаёт столбцы DATE объектами Date, но строка задачи может прийти
+// и мимо модели (сырые запросы, очередь задач между процессами). Явно приводим
+// даты к Date: строка '2030-…' при сравнении с Date даёт NaN <= x, то есть
+// всегда false — напоминание молча не срабатывало бы.
+function toNullableDate(value) {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  return value instanceof Date ? value : new Date(value);
+}
+
 function collectFires(task, now) {
   const fires = [];
-  if (task.remindAt !== null && task.remindAt <= now && task.remindedAt === null) {
+  const remindAt = toNullableDate(task.remindAt);
+  const dueDate = toNullableDate(task.dueDate);
+  if (remindAt !== null && remindAt <= now && task.remindedAt === null) {
     fires.push({
       type: NOTIFICATION_TYPE.REMINDER,
-      fireFor: task.remindAt,
+      fireFor: remindAt,
       message: `${REMINDER_MESSAGE_PREFIX}${task.title}`,
     });
   }
-  if (task.dueDate !== null && task.dueDate <= now && task.dueRemindedAt === null) {
+  if (dueDate !== null && dueDate <= now && task.dueRemindedAt === null) {
     fires.push({
       type: NOTIFICATION_TYPE.DUE,
-      fireFor: task.dueDate,
+      fireFor: dueDate,
       message: `${DUE_MESSAGE_PREFIX}${task.title}`,
     });
   }
@@ -145,4 +158,4 @@ async function processDueReminders({ now = new Date(), mailer = DEFAULT_MAILER }
   return { created, emailsSent, errors };
 }
 
-module.exports = { processDueReminders };
+module.exports = { processDueReminders, collectFires };

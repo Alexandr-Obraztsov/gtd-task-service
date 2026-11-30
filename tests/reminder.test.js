@@ -1,5 +1,4 @@
 const config = require('../src/config/env');
-const { Op } = require('sequelize');
 const { Task, User } = require('../src/models');
 const { processDueReminders } = require('../src/reminder/reminder.service');
 const { createMailer } = require('../src/reminder/mailer');
@@ -33,23 +32,10 @@ const OTHER_PAST = new Date('2030-05-10T11:00:00.000Z');
 const FUTURE = new Date('2030-06-10T10:00:00.000Z');
 
 beforeAll(async () => {
+  // prepareDatabase очищает тестовую схему (замечание 4в ревью): задачи прошлых
+  // прогонов больше не попадают в партию планировщика, поэтому массовая пометка
+  // флагов здесь больше не нужна — сценарии ниже видят только свои задачи.
   await prepareDatabase();
-  // База тестов общая: задачи прошлых прогонов (пользователи, зарегистрированные
-  // через API, чистке по @jest.gtd.test не поддаются) с наступившими датами
-  // занимали бы партию до 200 и попадали в счётчики писем. Помечаем их как
-  // «уже напомненные», чтобы сценарии ниже видели только свои задачи.
-  await Task.update(
-    { remindedAt: NOW, dueRemindedAt: NOW },
-    {
-      where: {
-        status: { [Op.ne]: 'done' },
-        [Op.or]: [
-          { remindAt: { [Op.lte]: NOW }, remindedAt: null },
-          { dueDate: { [Op.lte]: NOW }, dueRemindedAt: null },
-        ],
-      },
-    },
-  );
 });
 
 afterAll(async () => {

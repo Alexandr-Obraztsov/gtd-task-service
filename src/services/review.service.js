@@ -82,8 +82,12 @@ async function listProjectsWithoutNext(ownerId) {
   });
   const projectsWithNext = new Set(nextRows.map((row) => row.projectId));
 
+  // Порядок обоих списков проектов задаёт SQL (ORDER BY name ASC, id ASC), как
+  // в listSomedayProjects и GET /projects: сортировка в JS сравнивает строки по
+  // кодам символов и на другой коллации базы разошлась бы с SQL-порядком.
   const activeProjects = await Project.findAll({
     where: { ownerId, status: PROJECT_STATUS.ACTIVE },
+    order: PROJECT_ORDER,
   });
 
   return activeProjects
@@ -92,7 +96,6 @@ async function listProjectsWithoutNext(ownerId) {
       return active > 0 && !projectsWithNext.has(project.id);
     })
     .map((project) => ({ id: project.id, name: project.name, active: unfinishedByProject.get(project.id) }))
-    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id))
     .slice(0, PROJECT_LIST_LIMIT);
 }
 

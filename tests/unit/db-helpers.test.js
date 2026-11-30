@@ -1,8 +1,11 @@
+const { Context, Notification, Project, Task, User } = require('../../src/models');
 const {
   prepareDatabase,
   createUser,
   createContext,
   createTask,
+  createProject,
+  createNotification,
   authHeader,
   cleanupDatabase,
   closeDatabase,
@@ -13,6 +16,27 @@ beforeAll(prepareDatabase);
 afterAll(async () => {
   await cleanupDatabase();
   await closeDatabase();
+});
+
+describe('prepareDatabase', () => {
+  test('повторный вызов очищает тестовую схему от данных и остатков других прогонов', async () => {
+    // Данные, созданные до вызова (в этом файле и оставшиеся от предыдущих
+    // прогонов — замечание 4в ревью), должны исчезнуть целиком.
+    const user = await createUser();
+    await createTask(user.id);
+    await createContext(user.id);
+    await createProject(user.id);
+    await createNotification(user.id);
+    expect(await User.count()).toBeGreaterThan(0);
+
+    await prepareDatabase();
+
+    expect(await User.count()).toBe(0);
+    expect(await Task.count()).toBe(0);
+    expect(await Context.count()).toBe(0);
+    expect(await Project.count()).toBe(0);
+    expect(await Notification.count()).toBe(0);
+  });
 });
 
 describe('authHeader', () => {

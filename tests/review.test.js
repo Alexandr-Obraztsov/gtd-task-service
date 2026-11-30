@@ -369,6 +369,25 @@ describe('review.service.getWeeklyReview (now параметром)', () => {
     ]);
   });
 
+  test('projectsWithoutNext и someday идут в одном порядке name ASC, id ASC независимо от порядка вставки', async () => {
+    const credentials = await createUser('user');
+    // Проекты вставляются в обратном порядке имён: без упорядочивания в SQL
+    // (замечание 4а ревью — единый порядок с someday) список шёл бы в порядке
+    // вставки, то есть в порядке строк таблицы.
+    const beta = await createProject(credentials.id, { name: 'Бета' });
+    const alpha = await createProject(credentials.id, { name: 'Альфа' });
+    const betaSomeday = await createProject(credentials.id, { name: 'Бета-отложенный', status: 'someday' });
+    const alphaSomeday = await createProject(credentials.id, { name: 'Альфа-отложенный', status: 'someday' });
+    await createTask(credentials.id, { projectId: beta.id, status: TASK_STATUS.INBOX });
+    await createTask(credentials.id, { projectId: alpha.id, status: TASK_STATUS.INBOX });
+    const actor = await actorFor(credentials);
+
+    const review = await reviewService.getWeeklyReview(actor, { now: SERVICE_NOW });
+
+    expect(review.projectsWithoutNext.map((project) => project.id)).toEqual([alpha.id, beta.id]);
+    expect(review.someday.map((project) => project.id)).toEqual([alphaSomeday.id, betaSomeday.id]);
+  });
+
   test('now по умолчанию — текущее время', async () => {
     const credentials = await createUser('user');
     const actor = await actorFor(credentials);

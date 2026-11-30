@@ -1032,7 +1032,7 @@
                   "pm.test('Статус 200', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.test('Страница с items', () => pm.expect(body.items).to.be.an('array'));",
-                  "pm.test('Владелец не раскрывается', () => body.items.forEach((ctx) => pm.expect(ctx).to.not.have.property('ownerId')));"
+                  "pm.test('ownerId передан для пометки «Ваш», isPublic не отдаётся', () => body.items.forEach((ctx) => { pm.expect(ctx).to.have.property('ownerId'); pm.expect(ctx).to.not.have.property('isPublic'); }));"
                 ]
               }
             }

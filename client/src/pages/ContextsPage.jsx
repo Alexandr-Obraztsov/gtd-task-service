@@ -295,6 +295,9 @@ export default function ContextsPage() {
                     className="btn btn-primary btn-small"
                     disabled={addingId === item.id}
                     onClick={() => handleAddToMine(item)}
+                    // Копия будет частной, даже если в каталоге контекст публичный
+                    // (замечание 5в ревью) — предупреждаем об этом в подсказке.
+                    title="Добавить себе как частный контекст"
                     data-testid="contexts-public-add"
                   >
                     {addingId === item.id ? 'Добавляем…' : 'Добавить себе'}

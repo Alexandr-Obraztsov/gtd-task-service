@@ -41,6 +41,14 @@ async function ensureTestDatabase() {
 async function prepareDatabase() {
   await ensureTestDatabase();
   await syncDatabase();
+  // Схема очищается до пустого состояния (замечание 4в ревью): тесты не должны
+  // зависеть от остатков других прогонов — пользователи, зарегистрированные
+  // через API, cleanupDatabase по суффиксу @jest.gtd.test не чистит, и их
+  // задачи/уведомления оставались в базе. TRUNCATE с cascade сносит связанные
+  // строки, restartIdentity сбрасывает счётчики id. Прогоны Jest идут
+  // последовательно (--runInBand в package.json), поэтому соседний набор
+  // тестов в этот момент не работает.
+  await sequelize.truncate({ cascade: true, restartIdentity: true });
 }
 
 async function createUser(role = ROLES.USER) {

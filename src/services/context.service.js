@@ -6,7 +6,10 @@ const { ACTIONS, resolveOwnerScope, loadAccessible } = require('./accessPolicy')
 
 const RESOURCE_TYPE = 'Context';
 const WRITABLE_FIELDS = Object.freeze(['name', 'isPublic']);
-const PUBLIC_ATTRIBUTES = Object.freeze(['id', 'name', 'createdAt']);
+// ownerId нужен клиенту, чтобы помечать «Ваш» в публичном каталоге по
+// принадлежности, а не по совпадению имени; сам по себе он не раскрывает
+// ничего, кроме факта «контекст принадлежит владельцу».
+const PUBLIC_ATTRIBUTES = Object.freeze(['id', 'name', 'ownerId', 'createdAt']);
 
 function loadContext(actor, id, action) {
   return loadAccessible(Context, id, actor, action, RESOURCE_TYPE);

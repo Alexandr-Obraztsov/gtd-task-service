@@ -13,7 +13,7 @@ const {
 const { ROLES } = require('../src/utils/roles');
 
 // Маршрут | случаи (код ответа) | названия тестов
-// GET /contexts/public | 200 (только публичные, урезанные поля id/name/createdAt, пагинация), 400 (неверный limit) | «public: отдаёт только публичные контексты без приватных», «public: отдаёт урезанные поля без ownerId», «public: пагинация limit и offset», «GET /contexts/public: неверный limit даёт 400»
+// GET /contexts/public | 200 (только публичные, публичные поля id/name/ownerId/createdAt, пагинация), 400 (неверный limit) | «public: отдаёт только публичные контексты без приватных», «public: отдаёт публичные поля с ownerId без isPublic», «public: пагинация limit и offset», «GET /contexts/public: неверный limit даёт 400»
 // GET /contexts | 200 (свои для user; все для moderator и admin; фильтр ownerId), 401, 403 FOREIGN_RESOURCE (user с чужим ownerId), 400 (неверный limit, неизвестный параметр) | «user видит только свои контексты», «moderator и admin видят все контексты», «фильтр ownerId отдаёт контексты указанного пользователя», «GET /contexts: user с чужим ownerId даёт 403 FOREIGN_RESOURCE», «GET /contexts: без токена 401», «GET /contexts: неверный limit даёт 400», «GET /contexts: неизвестный параметр даёт 400»
 // POST /contexts | 201 (создание с name и isPublic, владелец = актёр), 401, 400 (имя без @, короткое имя, длинное имя, неизвестное поле), 409 (дубликат имени у того же владельца) | «POST создаёт приватный контекст по умолчанию», «POST создаёт публичный контекст с указанным isPublic», «POST /contexts: без токена 401», «POST: имя без @ даёт 400», «POST: короткое имя даёт 400», «POST: имя длиннее 50 даёт 400», «POST: неизвестное поле даёт 400», «POST: дубликат имени у того же владельца даёт 409 CONFLICT»
 // GET /contexts/:id | 200 (владелец; moderator и admin читают чужой), 401, 403 FOREIGN_RESOURCE (чужой для user), 404, 400 (нечисловой id) | «владелец читает свой контекст», «moderator читает чужой контекст», «GET: чужой контекст для user даёт 403 FOREIGN_RESOURCE», «GET: несуществующий контекст даёт 404», «GET: нечисловой id даёт 400», «GET /contexts/:id: без токена 401»
@@ -56,14 +56,17 @@ describe('GET /contexts/public', () => {
     expect(response.body.offset).toBe(0);
   });
 
-  test('public: отдаёт урезанные поля без ownerId и isPublic', async () => {
+  test('public: отдаёт публичные поля с ownerId без isPublic', async () => {
     const owner = await createUser(ROLES.USER);
     await createContext(owner.id, { name: '@Каталог', isPublic: true });
 
     const response = await request(app).get('/contexts/public');
 
     expect(response.status).toBe(200);
-    expect(Object.keys(response.body.items[0]).sort()).toEqual(['createdAt', 'id', 'name']);
+    expect(Object.keys(response.body.items[0]).sort()).toEqual(['createdAt', 'id', 'name', 'ownerId']);
+    // ownerId нужен клиенту для пометки «Ваш» по принадлежности (T20, требование 3);
+    // isPublic по-прежнему не отдаётся — в публичном каталоге всё публично.
+    expect(response.body.items[0].ownerId).toBe(owner.id);
   });
 
   test('public: пагинация limit и offset режут отсортированный список, total полный', async () => {
