@@ -1,7 +1,7 @@
 const { Client } = require('pg');
 const { Op } = require('sequelize');
 const request = require('supertest');
-const { sequelize, syncDatabase, User, Context, Task, Project } = require('../../src/models');
+const { sequelize, syncDatabase, User, Context, Task, Project, Notification } = require('../../src/models');
 const { hashPassword } = require('../../src/utils/password');
 const { ROLES } = require('../../src/utils/roles');
 
@@ -78,6 +78,20 @@ async function createProject(ownerId, overrides = {}) {
   });
 }
 
+// Уведомления в тестах создаются только через модель: клиент POST не имеет,
+// они появляются от планировщика (задача 8).
+async function createNotification(ownerId, overrides = {}) {
+  counter += 1;
+  const title = `Уведомление-${process.pid}-${Date.now()}-${counter}`;
+  return Notification.create({
+    ownerId,
+    type: 'reminder',
+    title,
+    message: `Напоминание: ${title}`,
+    ...overrides,
+  });
+}
+
 function authHeader(token) {
   return { Authorization: `Bearer ${token}` };
 }
@@ -106,6 +120,7 @@ module.exports = {
   createContext,
   createTask,
   createProject,
+  createNotification,
   authHeader,
   loginAs,
   cleanupDatabase,

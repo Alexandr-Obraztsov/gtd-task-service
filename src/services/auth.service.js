@@ -2,7 +2,7 @@ const config = require('../config/env');
 const { User } = require('../models');
 const { ROLES } = require('../utils/roles');
 const { hashPassword, verifyPassword } = require('../utils/password');
-const { ConflictError, UnauthorizedError, LockedError } = require('../utils/errors');
+const { ConflictError, UnauthorizedError, LockedError, NotFoundError } = require('../utils/errors');
 const { SECURITY_EVENTS, reportSuspicious } = require('../utils/securityEvents');
 const { logger } = require('../utils/logger');
 const { issueTokenPair, rotateRefreshToken, revokeRefreshToken } = require('./token.service');
@@ -90,4 +90,15 @@ async function logoutSession(rawToken) {
   }
 }
 
-module.exports = { registerUser, loginUser, refreshSession, logoutSession };
+// Предпочтения уведомлений: PATCH /auth/me с обязательным emailNotifications (C2).
+async function updatePreferences(userId, { emailNotifications }) {
+  const user = await User.findByPk(userId);
+  if (!user) {
+    throw new NotFoundError(`Пользователь с id=${userId} не найден`);
+  }
+  await user.update({ emailNotifications }, { fields: ['emailNotifications'] });
+  logger.info('user_preferences_updated', { userId: user.id, emailNotifications });
+  return user;
+}
+
+module.exports = { registerUser, loginUser, refreshSession, logoutSession, updatePreferences };
