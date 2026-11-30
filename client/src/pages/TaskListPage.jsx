@@ -75,7 +75,7 @@ export default function TaskListPage() {
       <EmptyState title="Ничего не найдено" hint="Измените строку поиска или сбросьте фильтр статуса." />
     ) : (
       <EmptyState title="Задач пока нет" hint="Добавьте первую задачу в форме выше или создайте подробную.">
-        <Link className="btn btn-primary" to="/tasks/new">
+        <Link className="btn btn-primary" to="/tasks/new" data-testid="tasks-empty-create">
           Создать задачу
         </Link>
       </EmptyState>
@@ -103,12 +103,12 @@ export default function TaskListPage() {
     <section>
       <div className="page-head">
         <h1>Задачи</h1>
-        <Link className="btn btn-primary" to="/tasks/new">
+        <Link className="btn btn-primary" to="/tasks/new" data-testid="tasks-new-task-link">
           Новая задача
         </Link>
       </div>
 
-      <form className="quick-add" onSubmit={handleCreate}>
+      <form className="quick-add" onSubmit={handleCreate} data-testid="tasks-quick-add-form">
         <input
           type="text"
           value={draft}
@@ -116,8 +116,9 @@ export default function TaskListPage() {
           placeholder="Быстро добавить во входящие…"
           aria-label="Название новой задачи"
           onChange={(event) => setDraft(event.target.value)}
+          data-testid="tasks-quick-add-input"
         />
-        <button type="submit" className="btn btn-primary" disabled={!draft.trim()}>
+        <button type="submit" className="btn btn-primary" disabled={!draft.trim()} data-testid="tasks-quick-add-submit">
           Добавить
         </button>
       </form>
@@ -125,7 +126,7 @@ export default function TaskListPage() {
       {mutationError && (
         <div className="state state-error" role="alert">
           <span>{mutationError.message}</span>
-          <button type="button" className="btn btn-small" onClick={dismissMutationError}>
+          <button type="button" className="btn btn-small" onClick={dismissMutationError} data-testid="tasks-mutation-error-dismiss">
             Закрыть
           </button>
         </div>
@@ -138,8 +139,9 @@ export default function TaskListPage() {
           placeholder="Поиск по названию…"
           aria-label="Поиск по названию"
           onChange={handleSearch}
+          data-testid="tasks-search-input"
         />
-        <select value={status} onChange={handleStatus} aria-label="Фильтр по статусу">
+        <select value={status} onChange={handleStatus} aria-label="Фильтр по статусу" data-testid="tasks-status-filter">
           <option value="">Все статусы</option>
           {STATUS_VALUES.map((value) => (
             <option key={value} value={value}>
@@ -154,13 +156,13 @@ export default function TaskListPage() {
 
       {!error && total > PAGE_SIZE && (
         <div className="pager">
-          <button type="button" className="btn" disabled={page === 0} onClick={() => setPage(page - 1)}>
+          <button type="button" className="btn" disabled={page === 0} onClick={() => setPage(page - 1)} data-testid="tasks-pager-prev">
             Назад
           </button>
           <span>
             Страница {page + 1} из {pages}
           </span>
-          <button type="button" className="btn" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>
+          <button type="button" className="btn" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)} data-testid="tasks-pager-next">
             Вперёд
           </button>
         </div>

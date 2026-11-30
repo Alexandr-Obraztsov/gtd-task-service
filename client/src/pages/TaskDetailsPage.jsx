@@ -47,7 +47,9 @@ export default function TaskDetailsPage() {
     return (
       <>
         <ErrorMessage error={error} onRetry={error.status === 404 ? undefined : () => setReloadKey((key) => key + 1)} />
-        <Link to="/tasks">← К списку задач</Link>
+        <Link to="/tasks" data-testid="task-details-back-error">
+          ← К списку задач
+        </Link>
       </>
     );
   }
@@ -55,7 +57,9 @@ export default function TaskDetailsPage() {
   return (
     <article className="card">
       <p>
-        <Link to="/tasks">← К списку задач</Link>
+        <Link to="/tasks" data-testid="task-details-back">
+          ← К списку задач
+        </Link>
       </p>
       <h1>{task.title}</h1>
       <span className={`badge badge-${task.status}`}>{STATUS_LABELS[task.status]}</span>
@@ -75,11 +79,11 @@ export default function TaskDetailsPage() {
       </dl>
       {deleteError && <ErrorMessage error={deleteError} />}
       <div className="actions">
-        <Link className="btn btn-primary" to={`/tasks/${task.id}/edit`}>
+        <Link className="btn btn-primary" to={`/tasks/${task.id}/edit`} data-testid="task-details-edit">
           Редактировать
         </Link>
         {user.role === 'admin' && (
-          <button type="button" className="btn btn-danger" onClick={handleDelete}>
+          <button type="button" className="btn btn-danger" onClick={handleDelete} data-testid="task-details-delete">
             Удалить
           </button>
         )}

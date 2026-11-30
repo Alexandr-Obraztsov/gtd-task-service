@@ -101,25 +101,25 @@ export default function TaskFormPage() {
   if (loadError) return <ErrorMessage error={loadError} />;
 
   return (
-    <form className="card form" onSubmit={handleSubmit} noValidate>
+    <form className="card form" onSubmit={handleSubmit} noValidate data-testid="task-form">
       <h1>{isEdit ? 'Редактирование задачи' : 'Новая задача'}</h1>
 
       <label>
         Название
-        <input name="title" value={form.title} onChange={handleChange} maxLength={200} autoFocus />
+        <input name="title" value={form.title} onChange={handleChange} maxLength={200} autoFocus data-testid="task-form-title" />
         {errors.title && <span className="field-error">{errors.title}</span>}
       </label>
 
       <label>
         Заметки
-        <textarea name="notes" rows={4} value={form.notes} onChange={handleChange} />
+        <textarea name="notes" rows={4} value={form.notes} onChange={handleChange} data-testid="task-form-notes" />
         {errors.notes && <span className="field-error">{errors.notes}</span>}
       </label>
 
       <div className="form-row">
         <label>
           Статус
-          <select name="status" value={form.status} onChange={handleChange}>
+          <select name="status" value={form.status} onChange={handleChange} data-testid="task-form-status">
             {STATUS_VALUES.map((value) => (
               <option key={value} value={value}>
                 {STATUS_LABELS[value]}
@@ -129,7 +129,7 @@ export default function TaskFormPage() {
         </label>
         <label>
           Контекст
-          <select name="contextId" value={form.contextId} onChange={handleChange}>
+          <select name="contextId" value={form.contextId} onChange={handleChange} data-testid="task-form-context">
             <option value="">Без контекста</option>
             {contexts.map((context) => (
               <option key={context.id} value={context.id}>
@@ -143,12 +143,12 @@ export default function TaskFormPage() {
       <div className="form-row">
         <label>
           Срок
-          <input type="datetime-local" name="dueDate" value={form.dueDate} onChange={handleChange} />
+          <input type="datetime-local" name="dueDate" value={form.dueDate} onChange={handleChange} data-testid="task-form-due-date" />
           {errors.dueDate && <span className="field-error">{errors.dueDate}</span>}
         </label>
         <label>
           Напоминание
-          <input type="datetime-local" name="remindAt" value={form.remindAt} onChange={handleChange} />
+          <input type="datetime-local" name="remindAt" value={form.remindAt} onChange={handleChange} data-testid="task-form-remind-at" />
           {errors.remindAt && <span className="field-error">{errors.remindAt}</span>}
         </label>
       </div>
@@ -156,10 +156,10 @@ export default function TaskFormPage() {
       {submitError && <ErrorMessage error={submitError} />}
 
       <div className="actions">
-        <button type="submit" className="btn btn-primary" disabled={saving}>
+        <button type="submit" className="btn btn-primary" disabled={saving} data-testid="task-form-submit">
           {saving ? 'Сохранение…' : 'Сохранить'}
         </button>
-        <Link className="btn" to={isEdit ? `/tasks/${id}` : '/tasks'}>
+        <Link className="btn" to={isEdit ? `/tasks/${id}` : '/tasks'} data-testid="task-form-cancel">
           Отмена
         </Link>
       </div>

@@ -16,7 +16,7 @@ function Reminders() {
       {items.map((task) => (
         <li key={task.id} className="task-item">
           <div className="task-main">
-            <Link className="task-title" to={`/tasks/${task.id}`}>
+            <Link className="task-title" to={`/tasks/${task.id}`} data-testid="home-reminder-title">
               {task.title}
             </Link>
             <div className="task-meta">
@@ -41,7 +41,7 @@ export default function HomePage() {
         <h2>Напоминания</h2>
         <Reminders />
         <p>
-          <Link className="btn btn-primary" to="/tasks">
+          <Link className="btn btn-primary" to="/tasks" data-testid="home-tasks-link">
             Перейти к задачам
           </Link>
         </p>
@@ -56,10 +56,10 @@ export default function HomePage() {
         Сервис планирования задач по методу Getting Things Done: входящие, контексты, сроки и напоминания.
       </p>
       <p>
-        <Link className="btn btn-primary" to="/login">
+        <Link className="btn btn-primary" to="/login" data-testid="home-login">
           Войти
         </Link>{' '}
-        <Link className="btn" to="/register">
+        <Link className="btn" to="/register" data-testid="home-register">
           Зарегистрироваться
         </Link>
       </p>

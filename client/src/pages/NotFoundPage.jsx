@@ -5,7 +5,9 @@ export default function NotFoundPage() {
     <section className="hero">
       <h1>Страница не найдена</h1>
       <p>
-        <Link to="/">На главную</Link>
+        <Link to="/" data-testid="not-found-home">
+          На главную
+        </Link>
       </p>
     </section>
   );

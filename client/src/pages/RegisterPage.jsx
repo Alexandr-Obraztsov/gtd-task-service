@@ -32,7 +32,7 @@ export default function RegisterPage() {
 
   const errors = error ? fieldErrors(error) : {};
   return (
-    <form className="card form narrow" onSubmit={handleSubmit}>
+    <form className="card form narrow" onSubmit={handleSubmit} data-testid="register-form">
       <h1>Регистрация</h1>
       <label>
         Email
@@ -42,6 +42,7 @@ export default function RegisterPage() {
           required
           value={form.email}
           onChange={(event) => setForm({ ...form, email: event.target.value })}
+          data-testid="register-email"
         />
         {errors.email && <span className="field-error">{errors.email}</span>}
       </label>
@@ -55,16 +56,20 @@ export default function RegisterPage() {
           maxLength={72}
           value={form.password}
           onChange={(event) => setForm({ ...form, password: event.target.value })}
+          data-testid="register-password"
         />
         <span className="hint">8–72 символа: буква, цифра и спецсимвол</span>
         {errors.password && <span className="field-error">{errors.password}</span>}
       </label>
       {error && <ErrorMessage error={error} />}
-      <button type="submit" className="btn btn-primary" disabled={pending}>
+      <button type="submit" className="btn btn-primary" disabled={pending} data-testid="register-submit">
         {pending ? 'Создание…' : 'Создать аккаунт'}
       </button>
       <p>
-        Уже есть аккаунт? <Link to="/login">Войти</Link>
+        Уже есть аккаунт?{' '}
+        <Link to="/login" data-testid="register-login-link">
+          Войти
+        </Link>
       </p>
     </form>
   );

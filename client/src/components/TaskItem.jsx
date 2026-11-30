@@ -15,12 +15,13 @@ function TaskItemView({ task, contextName, canDelete, onToggle, onRemove }) {
         disabled={task.pending}
         onChange={() => onToggle(task.id)}
         aria-label={`Выполнено: ${task.title}`}
+        data-testid="task-item-toggle"
       />
       <div className="task-main">
         {task.pending ? (
           <span className="task-title">{task.title}</span>
         ) : (
-          <Link className="task-title" to={`/tasks/${task.id}`}>
+          <Link className="task-title" to={`/tasks/${task.id}`} data-testid="task-item-title">
             {task.title}
           </Link>
         )}
@@ -37,6 +38,7 @@ function TaskItemView({ task, contextName, canDelete, onToggle, onRemove }) {
           className="btn btn-danger btn-small"
           disabled={task.pending}
           onClick={() => onRemove(task.id)}
+          data-testid="task-item-delete"
         >
           Удалить
         </button>

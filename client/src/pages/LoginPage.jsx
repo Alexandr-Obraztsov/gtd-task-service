@@ -31,7 +31,7 @@ export default function LoginPage() {
 
   const errors = error ? fieldErrors(error) : {};
   return (
-    <form className="card form narrow" onSubmit={handleSubmit}>
+    <form className="card form narrow" onSubmit={handleSubmit} data-testid="login-form">
       <h1>Вход</h1>
       <label>
         Email
@@ -41,6 +41,7 @@ export default function LoginPage() {
           required
           value={form.email}
           onChange={(event) => setForm({ ...form, email: event.target.value })}
+          data-testid="login-email"
         />
         {errors.email && <span className="field-error">{errors.email}</span>}
       </label>
@@ -52,15 +53,19 @@ export default function LoginPage() {
           required
           value={form.password}
           onChange={(event) => setForm({ ...form, password: event.target.value })}
+          data-testid="login-password"
         />
         {errors.password && <span className="field-error">{errors.password}</span>}
       </label>
       {error && <ErrorMessage error={error} />}
-      <button type="submit" className="btn btn-primary" disabled={pending}>
+      <button type="submit" className="btn btn-primary" disabled={pending} data-testid="login-submit">
         {pending ? 'Вход…' : 'Войти'}
       </button>
       <p>
-        Нет аккаунта? <Link to="/register">Зарегистрироваться</Link>
+        Нет аккаунта?{' '}
+        <Link to="/register" data-testid="login-register-link">
+          Зарегистрироваться
+        </Link>
       </p>
     </form>
   );

@@ -6,7 +6,11 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --port 4173",
-    "build:profiling": "vite build --mode profiling --outDir dist-profiling"
+    "build:profiling": "vite build --mode profiling --outDir dist-profiling",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "check:ui-coverage": "node scripts/check-ui-coverage.js",
+    "verify": "npm run build && npm run test && npm run check:ui-coverage"
   },
   "type": "module",
   "private": true,
@@ -18,7 +22,13 @@
     "react-router-dom": "^7.18.5"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@vitejs/plugin-react": "^6.1.2",
-    "vite": "^8.3.5"
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.0.1",
+    "vite": "^8.3.5",
+    "vitest": "^5.1.2"
   }
 }
