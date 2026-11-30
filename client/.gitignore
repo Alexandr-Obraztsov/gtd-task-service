@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-e2e/
 dist-profiling/
+dist-shots/
 .env
 .env.*
 !.env.example

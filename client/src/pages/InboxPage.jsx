@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState, ErrorMessage, Spinner } from '../components/Feedback';
 import { useInbox } from '../hooks/useInbox';
-import { STATUS_LABELS, formatDate, fromInputValue } from '../utils/format';
+import { STATUS_LABELS, formatDate, fromInputValue, formatShort } from '../utils/format';
 
 const PAGE_SIZE = 20;
 
@@ -60,9 +60,9 @@ function InboxRow({ task, contextNames, projectNames, contexts, projects, canDel
         </Link>
         <div className="task-meta">
           <span className={`badge badge-${task.status}`}>{STATUS_LABELS[task.status]}</span>
-          {task.contextId && <span className="context">{contextNames[task.contextId] ?? `Контекст #${task.contextId}`}</span>}
-          {task.projectId && <span className="project">{projectNames[task.projectId] ?? `Проект #${task.projectId}`}</span>}
-          {task.dueDate && <span>срок: {formatDate(task.dueDate)}</span>}
+          {task.contextId && <span className="tag tag--context">{contextLabel(contextNames[task.contextId], task.contextId)}</span>}
+          {task.projectId && <span className="tag tag--project"><i className={`dot dot-${task.projectId % 6}`} aria-hidden="true" />{projectNames[task.projectId] ?? `Проект #${task.projectId}`}</span>}
+          {task.dueDate && <span className="task-due">срок: {formatShort(task.dueDate)}</span>}
         </div>
         {actionError && (
           <span className="field-error" role="alert" data-testid="inbox-action-error">
@@ -167,6 +167,12 @@ function InboxRow({ task, contextNames, projectNames, contexts, projects, canDel
       )}
     </li>
   );
+}
+
+// Контекст показывается ярлыком «@дом»; имя без «@» приходит с сервера.
+function contextLabel(name, id) {
+  if (!name) return `Контекст #${id}`;
+  return name.startsWith('@') ? name : `@${name}`;
 }
 
 export default function InboxPage() {

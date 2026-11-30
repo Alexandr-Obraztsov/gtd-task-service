@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AtSign, BellRing, Check, Inbox } from 'lucide-react';
+import ListShape from '../components/Shapes';
 import { listNotifications } from '../api/notifications';
 import { getWeeklyReview } from '../api/review';
 import { patchTask } from '../api/tasks';
@@ -301,19 +303,128 @@ export default function HomePage() {
   }
 
   return (
-    <section className="hero">
-      <h1>GTD Tasks</h1>
-      <p className="lead">
-        Сервис планирования задач по методу Getting Things Done: входящие, контексты, сроки и напоминания.
-      </p>
-      <p>
-        <Link className="btn btn-primary" to="/login" data-testid="home-login">
-          Войти
-        </Link>{' '}
-        <Link className="btn" to="/register" data-testid="home-register">
-          Зарегистрироваться
+    <section className="landing">
+      <div className="hero">
+        <div>
+          <span className="eyebrow">
+            <ListShape list="inbox" size={14} />
+            Getting Things Done
+          </span>
+          <h1 className="hero-title">GTD Tasks</h1>
+          <p className="hero-slogan">
+            Ясная голова. Порядок <span className="hl">в делах</span>.
+          </p>
+          <p className="hero-text">
+            Сервис планирования задач по методу GTD: входящие, контексты, сроки и напоминания. Всё, что нужно, чтобы
+            делать, а не помнить.
+          </p>
+          <div className="hero-actions">
+            <Link className="btn btn-primary btn-large" to="/login" data-testid="home-login">
+              Войти
+            </Link>
+            <Link className="btn btn-large" to="/register" data-testid="home-register">
+              Зарегистрироваться
+            </Link>
+          </div>
+        </div>
+        <div className="hero-visual" aria-hidden="true">
+          <span className="compo-shape circle" />
+          <span className="compo-shape quarter" />
+          <span className="compo-shape tri" />
+          <div className="compo-card">
+            <div className="compo-head">
+              <i />
+              <i />
+              <i />
+            </div>
+            <div className="compo-title">
+              <b>3</b>
+              Сегодня
+            </div>
+            <div className="compo-row is-overdue">
+              <span className="compo-check" />
+              <span className="compo-text">Сдать отчёт по лабораторной</span>
+              <span className="compo-tag">18:00</span>
+            </div>
+            <div className="compo-row">
+              <span className="compo-check" />
+              <span className="compo-text">Позвонить научному руководителю</span>
+              <span className="compo-tag">@звонки</span>
+            </div>
+            <div className="compo-row">
+              <span className="compo-check" />
+              <span className="compo-text">Написать раздел о серверной части</span>
+              <span className="compo-tag">@компьютер</span>
+            </div>
+            <div className="compo-row is-done">
+              <span className="compo-check">
+                <Check className="icon-sm" />
+              </span>
+              <span className="compo-text">Утвердить тему курсового</span>
+            </div>
+          </div>
+          <span className="compo-chip">
+            <i />
+            Напоминание · 19:00
+          </span>
+        </div>
+      </div>
+
+      <div className="features">
+        <article className="feature">
+          <span className="feature-icon feature-icon--circle">
+            <Inbox className="icon-lg" />
+          </span>
+          <h3>Входящие</h3>
+          <p>Собирайте всё в одно место и разбирайте одним касанием: следующее действие, проект, контекст или «когда-нибудь».</p>
+        </article>
+        <article className="feature">
+          <span className="feature-icon feature-icon--square">
+            <AtSign className="icon-lg" />
+          </span>
+          <h3>Контексты</h3>
+          <p>«@дом», «@офис», «@звонки»: выбирайте дела по месту и инструменту, а не по длинному списку.</p>
+        </article>
+        <article className="feature">
+          <span className="feature-icon feature-icon--diamond">
+            <BellRing className="icon-lg" />
+          </span>
+          <h3>Напоминания</h3>
+          <p>Сроки и напоминания приходят в ленту уведомлений и письмом — ничего не теряется.</p>
+        </article>
+      </div>
+
+      <div className="steps">
+        <div className="step">
+          <span className="step-num">1</span>
+          <h3>Соберите</h3>
+          <p>Любая мысль и задача сразу попадает во входящие — голова остаётся свободной.</p>
+        </div>
+        <div className="step">
+          <span className="step-num">2</span>
+          <h3>Проясните</h3>
+          <p>Что это? Следующее действие, проект или «когда-нибудь» — решение занимает секунды.</p>
+        </div>
+        <div className="step">
+          <span className="step-num">3</span>
+          <h3>Организуйте</h3>
+          <p>Контексты и проекты раскладывают задачи по полкам: где и в рамках чего делать.</p>
+        </div>
+        <div className="step">
+          <span className="step-num">4</span>
+          <h3>Сверьтесь</h3>
+          <p>Еженедельный обзор показывает просроченное, застрявшее и проекты без следующего шага.</p>
+        </div>
+      </div>
+
+      <section className="landing-cta">
+        <h2>Начните с чистого листа</h2>
+        <p>Регистрация занимает минуту: демо-данные не нужны — первое действие можно добавить сразу.</p>
+        <Link className="btn btn-large" to="/register">
+          Создать аккаунт
         </Link>
-      </p>
+      </section>
+      <p className="landing-foot">GTD Tasks · курсовой проект · БГУИР, кафедра ИТАС</p>
     </section>
   );
 }

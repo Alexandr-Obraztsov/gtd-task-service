@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { fieldErrors, normalizeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
+import { Check, Lock, Mail } from 'lucide-react';
 import { ErrorMessage } from '../components/Feedback';
 
 const PASSWORD_ERROR = 'Пароль должен содержать 8–72 символа, букву, цифру и спецсимвол';
@@ -62,54 +63,74 @@ export default function RegisterPage() {
 
   const errors = error ? fieldErrors(error) : {};
   return (
-    <form className="card form narrow" onSubmit={handleSubmit} data-testid="register-form">
-      <h1>Регистрация</h1>
-      <label>
-        Email
-        <input
-          type="email"
-          autoComplete="username"
-          required
-          value={form.email}
-          onChange={(event) => setForm({ ...form, email: event.target.value })}
-          data-testid="register-email"
-        />
-        {errors.email && <span className="field-error">{errors.email}</span>}
-      </label>
-      <label>
-        Пароль
-        <input
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          maxLength={72}
-          value={form.password}
-          onChange={handlePasswordChange}
-          data-testid="register-password"
-        />
-        <span className="hint">8–72 символа: буква, цифра и спецсимвол</span>
-        {passwordError && <span className="field-error">{passwordError}</span>}
-        {errors.password && <span className="field-error">{errors.password}</span>}
-      </label>
-      {loginFailed && (
-        <div className="state state-error" role="alert" data-testid="register-login-failed">
-          <p>Аккаунт создан, но войти не удалось. Войдите на странице входа.</p>
-          <Link to="/login" data-testid="register-login-failed-link">
-            Перейти на страницу входа
-          </Link>
+    <div className="auth-page">
+      <span className="auth-deco q" aria-hidden="true" />
+      <span className="auth-deco c" aria-hidden="true" />
+      <span className="auth-deco t" aria-hidden="true" />
+      <span className="auth-deco s" aria-hidden="true" />
+      <form className="auth-card" onSubmit={handleSubmit} data-testid="register-form">
+        <div className="auth-logo">
+          <span className="brand-mark">
+            <Check className="icon" />
+          </span>
         </div>
-      )}
-      {!loginFailed && error && <ErrorMessage error={error} />}
-      <button type="submit" className="btn btn-primary" disabled={pending} data-testid="register-submit">
-        {pending ? 'Создание…' : 'Создать аккаунт'}
-      </button>
-      <p>
-        Уже есть аккаунт?{' '}
-        <Link to="/login" data-testid="register-login-link">
-          Войти
-        </Link>
-      </p>
-    </form>
+        <h1 className="auth-title">Регистрация</h1>
+        <p className="auth-sub">Создайте аккаунт — входящие, контексты и напоминания уже ждут.</p>
+        <div className="auth-form">
+          <label className="auth-field">
+            <span className="auth-label">Email</span>
+            <span className="auth-control">
+              <input
+                type="email"
+                autoComplete="username"
+                required
+                value={form.email}
+                onChange={(event) => setForm({ ...form, email: event.target.value })}
+                data-testid="register-email"
+              />
+              <Mail className="icon" aria-hidden="true" />
+            </span>
+            {errors.email && <span className="field-error">{errors.email}</span>}
+          </label>
+          <label className="auth-field">
+            <span className="auth-label">Пароль</span>
+            <span className="auth-control">
+              <input
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={72}
+                value={form.password}
+                onChange={handlePasswordChange}
+                data-testid="register-password"
+              />
+              <Lock className="icon" aria-hidden="true" />
+            </span>
+            <span className="hint">8–72 символа: буква, цифра и спецсимвол</span>
+            {passwordError && <span className="field-error">{passwordError}</span>}
+            {errors.password && <span className="field-error">{errors.password}</span>}
+          </label>
+          {loginFailed && (
+            <div className="state state-error" role="alert" data-testid="register-login-failed">
+              <p>Аккаунт создан, но войти не удалось. Войдите на странице входа.</p>
+              <Link to="/login" data-testid="register-login-failed-link">
+                Перейти на страницу входа
+              </Link>
+            </div>
+          )}
+          {!loginFailed && error && <ErrorMessage error={error} />}
+          <button type="submit" className="btn btn-primary auth-submit" disabled={pending} data-testid="register-submit">
+            {pending ? 'Создание…' : 'Создать аккаунт'}
+          </button>
+        </div>
+        <p className="auth-alt">
+          Уже есть аккаунт?{' '}
+          <Link to="/login" data-testid="register-login-link">
+            Войти
+          </Link>
+        </p>
+      </form>
+    </div>
   );
 }

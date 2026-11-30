@@ -32,6 +32,13 @@ export function formatDate(iso) {
   return formatDateTime(iso);
 }
 
+// Короткая запись даты со временем для строк списков: «28.11.2026, 18:00» (моноширинная, компактная).
+export function formatShort(iso) {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 const pad = (number) => String(number).padStart(2, '0');
 
 // ISO (UTC) -> значение <input type="datetime-local"> в локальном времени.

@@ -1,28 +1,30 @@
 /* Страница /notifications (лента, фильтры, настройки).
-   Стили колокольчика NotificationCenter — в components/NotificationCenter.css,
+   Стили колокольчика NotificationCenter — в styles/shell.css,
    правила типов уведомлений (.badge-reminder/.badge-due) — в HomePage.css:
    это чанк входного маршрута «/», он загружается раньше страницы уведомлений. */
 
-.notifications-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-.notifications-filters .btn.is-active { border-color: var(--primary); color: var(--primary); font-weight: 600; }
-.notifications-total { color: var(--muted); font-size: 0.9rem; }
+.notifications-filters { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+.notifications-filters .btn.is-active { background: var(--blue); color: #fff; border-color: var(--ink); box-shadow: var(--sh-sm); }
+.notifications-total { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); }
 
-.notification-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.notification-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .notification-item {
-  display: flex; gap: 12px; align-items: flex-start; padding: 10px 14px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  --edge: var(--blue);
+  position: relative; display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px 14px 26px;
+  background: var(--paper); border: var(--bw) solid var(--ink); box-shadow: var(--sh);
 }
-.notification-item.is-unread { border-left: 4px solid var(--primary); }
-.notification-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.notification-title { font-weight: 600; overflow-wrap: anywhere; }
-.notification-message { color: var(--muted); overflow-wrap: anywhere; }
-.notification-meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
-.notification-unread { color: var(--primary); font-weight: 600; white-space: nowrap; }
-.notification-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.notification-item::before {
+  content: ''; position: absolute; top: calc(var(--bw) * -1); bottom: calc(var(--bw) * -1); left: calc(var(--bw) * -1); width: 8px;
+  background: var(--edge); border: var(--bw) solid var(--ink);
+}
+.notification-item.is-unread { --edge: var(--yellow); background: var(--yellow-soft); }
+.notification-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.notification-title { font-weight: 600; font-size: var(--fs-md); overflow-wrap: anywhere; }
+.notification-message { color: var(--ink-2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.notification-meta { display: flex; gap: 10px; flex-wrap: wrap; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink-2); }
+.notification-unread { color: var(--ink); font-weight: 700; white-space: nowrap; }
+.notification-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 
-.preferences {
-  display: grid; gap: 8px; max-width: 420px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
-}
-.preferences label { display: flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; }
+.preferences { display: grid; gap: 12px; max-width: 480px; background: var(--paper); border: var(--bw) solid var(--ink); box-shadow: var(--sh); padding: 18px 20px; }
+.preferences label { display: flex; gap: 12px; align-items: center; font-weight: 600; cursor: pointer; }
 .preferences .field-error { margin: 0; }

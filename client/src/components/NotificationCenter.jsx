@@ -1,7 +1,8 @@
 import { NavLink } from 'react-router-dom';
+import { Bell } from 'lucide-react';
 import { useNotifications } from '../hooks/useNotifications';
+// Стили колокольчика — в src/styles/shell.css (блок «Колокольчик уведомлений»).
 import { PERMISSION_TEXTS, useDesktopNotifications } from '../hooks/useDesktopNotifications';
-import './NotificationCenter.css';
 
 // Колокольчик в навигации: ссылка на /notifications со счётчиком непрочитанных.
 // Счётчик опрашивается хуком useNotifications (раз в 30 с); при ошибке загрузки
@@ -15,7 +16,7 @@ export default function NotificationCenter() {
   return (
     <span className="notification-center">
       <NavLink to="/notifications" data-testid="notification-center-link" title="Уведомления">
-        🔔
+        <Bell className="icon-lg" aria-hidden="true" />
         {unreadCount > 0 && (
           <span className="nav-counter" data-testid="notification-center-count">
             {unreadCount}

@@ -5,6 +5,7 @@ import {
   STATUS_LABELS,
   STATUS_VALUES,
   formatDate,
+  formatShort,
   formatDateTime,
   fromInputValue,
   toInputValue,
@@ -97,5 +98,23 @@ describe('toInputValue / fromInputValue', () => {
   test('преобразования туда-обратно сохраняют момент времени', () => {
     const original = new Date(2026, 11, 31, 23, 59).toISOString();
     expect(fromInputValue(toInputValue(original))).toBe(original);
+  });
+});
+
+describe('formatShort', () => {
+  test('пустое значение — тире', () => {
+    expect(formatShort(null)).toBe('—');
+    expect(formatShort('')).toBe('—');
+  });
+
+  test('дата со временем в локальном времени: ДД.ММ.ГГГГ, ЧЧ:ММ', () => {
+    const iso = '2026-11-28T15:00:00Z';
+    const expected = formatShort(iso);
+    const date = new Date(iso);
+    const pad = (n) => String(n).padStart(2, '0');
+    expect(expected).toBe(
+      `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}, ${pad(date.getHours())}:${pad(date.getMinutes())}`,
+    );
+    expect(expected).toMatch(/^\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}$/);
   });
 });

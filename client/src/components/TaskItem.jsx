@@ -1,13 +1,25 @@
 import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Trash2 } from 'lucide-react';
 import { ConfirmDialog } from './ConfirmDialog';
 import { flags } from '../perf/flags';
 import { countRender } from '../perf/stats';
-import { STATUS_LABELS, formatDate } from '../utils/format';
+import { STATUS_LABELS, formatShort } from '../utils/format';
 
 // Просрочено: срок уже прошёл, а задача не завершена.
 function isOverdue(task, now = new Date()) {
   return task.status !== 'done' && task.dueDate != null && new Date(task.dueDate) < now;
+}
+
+// Цветная точка проекта детерминирована по id проекта: без изменения сервера.
+function projectDotClass(projectId) {
+  return `dot dot-${Math.abs(Number(projectId) || 0) % 6}`;
+}
+
+// Контекст в строке показывается как ярлык «@дом»; имя без «@» получаем от сервера.
+function contextLabel(contextName, contextId) {
+  if (!contextName) return `Контекст #${contextId}`;
+  return contextName.startsWith('@') ? contextName : `@${contextName}`;
 }
 
 function TaskItemView({ task, contextName, projectName, canDelete, onToggle, onRemove }) {
@@ -15,8 +27,17 @@ function TaskItemView({ task, contextName, projectName, canDelete, onToggle, onR
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const done = task.status === 'done';
   const overdue = isOverdue(task);
+  const classes = [
+    'task-item',
+    `task-item--${task.status}`,
+    task.pending ? 'is-pending' : '',
+    done ? 'is-done' : '',
+    overdue ? 'task-item--overdue' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <li className={`task-item${task.pending ? ' is-pending' : ''}${done ? ' is-done' : ''}${overdue ? ' task-item--overdue' : ''}`}>
+    <li className={classes}>
       <input
         type="checkbox"
         checked={done}
@@ -37,17 +58,23 @@ function TaskItemView({ task, contextName, projectName, canDelete, onToggle, onR
         <div className="task-meta">
           <span className={`badge badge-${task.status}`}>{STATUS_LABELS[task.status]}</span>
           {overdue && (
-            <span className="overdue" data-testid="task-item-overdue">
-              Просрочено: {formatDate(task.dueDate)}
+            <span className="overdue task-due" data-testid="task-item-overdue">
+              Просрочено: {formatShort(task.dueDate)}
             </span>
           )}
+          {task.dueDate && !overdue && <span className="task-due">срок: {formatShort(task.dueDate)}</span>}
           {task.contextId && (
-            <Link className="context" to={`/tasks?contextId=${task.contextId}`} data-testid="task-item-context">
-              {contextName ?? `Контекст #${task.contextId}`}
+            <Link
+              className="tag tag--context"
+              to={`/tasks?contextId=${task.contextId}`}
+              data-testid="task-item-context"
+            >
+              {contextLabel(contextName, task.contextId)}
             </Link>
           )}
           {task.projectId && (
-            <Link className="project" to={`/projects/${task.projectId}`} data-testid="task-item-project">
+            <Link className="tag tag--project" to={`/projects/${task.projectId}`} data-testid="task-item-project">
+              <i className={projectDotClass(task.projectId)} aria-hidden="true" />
               {projectName ?? `Проект #${task.projectId}`}
             </Link>
           )}
@@ -56,7 +83,6 @@ function TaskItemView({ task, contextName, projectName, canDelete, onToggle, onR
               Ждём: {task.waitingFor}
             </span>
           )}
-          {task.dueDate && <span>срок: {formatDate(task.dueDate)}</span>}
           {/* Живой регион смонтирован всегда: скринридер объявит появление текста во время запроса. */}
           <span className="task-saving" aria-live="polite" data-testid="task-item-saving">
             {task.pending ? 'сохраняется…' : ''}
@@ -64,15 +90,19 @@ function TaskItemView({ task, contextName, projectName, canDelete, onToggle, onR
         </div>
       </div>
       {canDelete && (
-        <button
-          type="button"
-          className="btn btn-danger btn-small"
-          disabled={task.pending}
-          onClick={() => setConfirmingDelete(true)}
-          data-testid="task-item-delete"
-        >
-          Удалить
-        </button>
+        <div className="task-actions">
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon btn-small task-delete"
+            disabled={task.pending}
+            onClick={() => setConfirmingDelete(true)}
+            aria-label="Удалить"
+            title="Удалить"
+            data-testid="task-item-delete"
+          >
+            <Trash2 className="icon-sm" />
+          </button>
+        </div>
       )}
       {confirmingDelete && (
         <ConfirmDialog

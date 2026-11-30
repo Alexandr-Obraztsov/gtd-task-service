@@ -83,21 +83,27 @@ export default function TaskDetailsPage() {
     <article className="card">
       {backLink}
       <h1>{task.title}</h1>
-      <span className={`badge badge-${task.status}`}>{STATUS_LABELS[task.status]}</span>
-      {overdue && (
-        <span className="badge badge-overdue" data-testid="task-details-overdue">
-          Просрочено: {formatDate(task.dueDate)}
-        </span>
-      )}
+      <div className="row-wrap badges-row">
+        <span className={`badge badge-${task.status}`}>{STATUS_LABELS[task.status]}</span>
+        {overdue && (
+          <span className="badge badge-overdue" data-testid="task-details-overdue">
+            Просрочено: {formatDate(task.dueDate)}
+          </span>
+        )}
+      </div>
       <dl className="details">
         <dt>Заметки</dt>
         <dd>{task.notes || '—'}</dd>
         <dt>Контекст</dt>
-        <dd>{contextName ?? '—'}</dd>
+        <dd>{contextName ? <span className="tag tag--context">{contextName}</span> : '—'}</dd>
         <dt>Проект</dt>
         <dd>
           {task.projectId ? (
-            <Link to={`/projects/${task.projectId}`} data-testid="task-details-project">
+            <Link
+              className="tag tag--project"
+              to={`/projects/${task.projectId}`}
+              data-testid="task-details-project"
+            >
               {projectName ?? `Проект #${task.projectId}`}
             </Link>
           ) : (

@@ -146,7 +146,7 @@ export default function ProjectDetailsPage() {
       ) : project ? (
         <>
           {softProjectError && <ErrorMessage error={projectError} onRetry={reloadProject} />}
-          <div className="page-head">
+          <div className="page-head page-head--entity">
             <h1>{project.name}</h1>
             <div className="project-head-actions">
               <Link to={`/projects/${project.id}/edit`} className="btn" data-testid="project-details-edit">

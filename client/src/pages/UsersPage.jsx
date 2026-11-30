@@ -38,7 +38,9 @@ function UserRow({ row, currentUserId, canManage, busy, onSuccess, onError, onCh
   return (
     <tr data-testid={`users-row-${row.id}`}>
       <td className="users-email">{row.email}</td>
-      <td>{ROLE_LABELS[row.role] ?? row.role}</td>
+      <td>
+        <span className={`badge badge-role-${row.role}`}>{ROLE_LABELS[row.role] ?? row.role}</span>
+      </td>
       <td>{formatDate(row.createdAt)}</td>
       {canManage && (
         <td className="users-actions">
