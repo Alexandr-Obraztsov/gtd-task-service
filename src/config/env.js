@@ -54,6 +54,14 @@ function readInteger(name, fallback) {
   return parsed;
 }
 
+function readIntegerInRange(name, fallback, min, max) {
+  const parsed = readInteger(name, fallback);
+  if (parsed < min || parsed > max) {
+    throw new Error(`${name} должен быть целым числом от ${min} до ${max}`);
+  }
+  return parsed;
+}
+
 function readList(name) {
   return (process.env[name] || '')
     .split(',')
@@ -126,6 +134,21 @@ const config = Object.freeze({
     windowMinutes: readInteger('RATE_LIMIT_WINDOW_MINUTES', 15),
     globalMax: readInteger('RATE_LIMIT_MAX', 300),
     authMax: readInteger('AUTH_RATE_LIMIT_MAX', 20),
+  }),
+  reminder: Object.freeze({
+    scheduler: readBoolean('REMINDER_SCHEDULER', true),
+    pollSeconds: readIntegerInRange('REMINDER_POLL_SECONDS', 30, 1, 3600),
+    mailTransport: readChoice('REMINDER_MAIL_TRANSPORT', ['log', 'smtp', 'none'], 'log'),
+    smtp: Object.freeze({
+      host: process.env.SMTP_HOST || '',
+      port: readIntegerInRange('SMTP_PORT', 587, 1, 65535),
+      secure: readBoolean('SMTP_SECURE', false),
+      user: process.env.SMTP_USER || '',
+      pass: process.env.SMTP_PASS || '',
+    }),
+    mailFrom: process.env.REMINDER_MAIL_FROM || 'GTD Tasks <no-reply@gtd.local>',
+    // Ссылки в письмах ведут на клиент: завершающий слеш убираем, чтобы путь склеился без «//».
+    publicAppUrl: (process.env.PUBLIC_APP_URL || 'http://localhost:5173').trim().replace(/\/+$/, ''),
   }),
 });
 
