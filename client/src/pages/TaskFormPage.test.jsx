@@ -26,8 +26,6 @@ const EXISTING = {
   dueDate: '2026-07-01T10:00:00.000Z',
   remindAt: null,
   contextId: null,
-  projectId: 7,
-  waitingFor: 'Ивана',
 };
 
 function renderForm(route = '/tasks/new', { user } = {}) {
@@ -47,7 +45,7 @@ beforeEach(() => {
   mocks.createTask.mockReset().mockResolvedValue(SAVED);
   mocks.replaceTask.mockReset().mockResolvedValue({ ...SAVED, id: 9 });
   mocks.listContexts.mockReset().mockResolvedValue([{ id: 3, name: 'Дом' }]);
-  mocks.listProjects.mockReset().mockResolvedValue({ items: [{ id: 7, name: 'Проект А' }], total: 1 });
+  mocks.listProjects.mockReset().mockResolvedValue({ items: [], total: 0 });
 });
 
 async function fillTitle(user, title = 'Купить хлеб') {
@@ -87,8 +85,6 @@ test('task-form-submit — создание отправляет payload по у
     dueDate: null,
     remindAt: null,
     contextId: null,
-    projectId: null,
-    waitingFor: null,
   });
   expect(await screen.findByText('страница-задачи')).toBeInTheDocument();
 });
@@ -179,8 +175,6 @@ test('редактирование — форма заполнена данны�
   const title = await screen.findByTestId('task-form-title');
   expect(title).toHaveValue('Существующая');
   expect(screen.getByTestId('task-form-notes')).toHaveValue('старые заметки');
-  expect(screen.getByTestId('task-form-project')).toHaveValue('7'); // проект подставлен из задачи
-  expect(screen.getByTestId('task-form-waiting-for')).toHaveValue('Ивана');
   expect(screen.getByRole('heading', { name: 'Редактирование задачи' })).toBeInTheDocument();
 });
 
@@ -287,77 +281,51 @@ test('task-form-remind-at — напоминание раньше срока о�
   );
 });
 
-describe('проект и waitingFor в форме задачи', () => {
-  test('task-form-project — список своих проектов, выбор попадает в payload числом', async () => {
+// Форма отправляет и отображает только поля задачи из контракта API (API.md):
+// projectId и waitingFor сервер не принимает и возвращает 400
+// «Поле … не допускается» — из-за этого сохранение формы падало сквозными тестами.
+describe('форма задачи ограничена контрактом API', () => {
+  test('task-form-payload — createTask получает ровно поля контракта, без projectId и waitingFor', async () => {
     const user = userEvent.setup();
     renderForm();
     await fillTitle(user);
-    const select = screen.getByTestId('task-form-project');
-    expect(select).toHaveValue('');
-    expect(screen.getByRole('option', { name: 'Без проекта' }).value).toBe('');
-    await screen.findByRole('option', { name: 'Проект А' });
-    await user.selectOptions(select, '7');
     await user.click(screen.getByTestId('task-form-submit'));
-    expect(mocks.createTask).toHaveBeenCalledWith(expect.objectContaining({ projectId: 7 }));
+    expect(mocks.createTask).toHaveBeenCalledWith({
+      title: 'Купить хлеб',
+      notes: '',
+      status: 'inbox',
+      dueDate: null,
+      remindAt: null,
+      contextId: null,
+    });
   });
 
-  test('task-form-project — «Без проекта» отправляет projectId: null', async () => {
+  test('task-form-payload — replaceTask получает ровно поля контракта', async () => {
     const user = userEvent.setup();
     renderForm('/tasks/9/edit');
-    await screen.findByTestId('task-form-project');
-    const select = screen.getByTestId('task-form-project');
-    expect(select).toHaveValue('7');
-    await user.selectOptions(select, '');
+    await screen.findByTestId('task-form-title');
+    await user.clear(screen.getByTestId('task-form-title'));
+    await user.type(screen.getByTestId('task-form-title'), 'Изменённая');
     await user.click(screen.getByTestId('task-form-submit'));
-    expect(mocks.replaceTask).toHaveBeenCalledWith('9', expect.objectContaining({ projectId: null }));
+    expect(mocks.replaceTask).toHaveBeenCalledWith('9', {
+      title: 'Изменённая',
+      notes: 'старые заметки',
+      status: 'next',
+      dueDate: '2026-07-01T10:00:00.000Z',
+      remindAt: null,
+      contextId: null,
+    });
   });
 
-  test('task-form-waiting-for — значение попадает в payload, пустое — null', async () => {
-    const user = userEvent.setup();
+  test('task-form — полей «Проект» и «Ждём» в форме нет', () => {
     renderForm();
-    await fillTitle(user);
-    const input = screen.getByTestId('task-form-waiting-for');
-    expect(input).toHaveAttribute('maxLength', '200');
-    await user.type(input, '  ответ подрядчика  ');
-    await user.click(screen.getByTestId('task-form-submit'));
-    expect(mocks.createTask).toHaveBeenCalledWith(expect.objectContaining({ waitingFor: 'ответ подрядчика' }));
-
-    const user2 = userEvent.setup();
-    renderForm();
-    await user2.type(screen.getByTestId('task-form-title'), 'Ещё задача');
-    await user2.click(screen.getByTestId('task-form-submit'));
-    expect(mocks.createTask).toHaveBeenLastCalledWith(expect.objectContaining({ waitingFor: null }));
+    expect(screen.queryByTestId('task-form-project')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('task-form-waiting-for')).not.toBeInTheDocument();
   });
 
-  test('task-form-project — projectId подставляется из параметра ?projectId= при создании', async () => {
-    const user = userEvent.setup();
-    renderForm('/tasks/new?projectId=7');
-    const select = await screen.findByTestId('task-form-project');
-    expect(select).toHaveValue('7');
-    await user.type(screen.getByTestId('task-form-title'), 'Задача в проект');
-    await user.click(screen.getByTestId('task-form-submit'));
-    expect(mocks.createTask).toHaveBeenCalledWith(expect.objectContaining({ projectId: 7 }));
-  });
-
-  test('task-form-waiting-for — более 200 символов даёт ошибку и не отправляет', async () => {
-    const user = userEvent.setup();
+  test('task-form — проекты с сервера не запрашиваются', () => {
     renderForm();
-    await fillTitle(user);
-    fireEvent.change(screen.getByTestId('task-form-waiting-for'), { target: { value: 'ж'.repeat(201) } });
-    await user.click(screen.getByTestId('task-form-submit'));
-    expect(screen.getByText('Не более 200 символов')).toBeInTheDocument();
-    expect(mocks.createTask).not.toHaveBeenCalled();
-  });
-
-  test('task-form-projects-retry — ошибка загрузки проектов показывается, повтор загружает их заново', async () => {
-    const user = userEvent.setup();
-    mocks.listProjects.mockReset().mockRejectedValueOnce(new Error('сеть недоступна')).mockResolvedValue({ items: [{ id: 7, name: 'Проект А' }], total: 1 });
-    renderForm();
-    expect(await screen.findByTestId('task-form-projects-error')).toHaveTextContent('Не удалось загрузить проекты.');
-    expect(screen.queryByRole('option', { name: 'Проект А' })).not.toBeInTheDocument();
-
-    await user.click(screen.getByTestId('task-form-projects-retry'));
-    expect(await screen.findByRole('option', { name: 'Проект А' })).toBeInTheDocument();
-    expect(screen.queryByTestId('task-form-projects-error')).not.toBeInTheDocument();
+    expect(mocks.listProjects).not.toHaveBeenCalled();
+    expect(mocks.listContexts).toHaveBeenCalledTimes(1);
   });
 });
