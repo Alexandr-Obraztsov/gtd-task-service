@@ -31,6 +31,13 @@ a { color: var(--primary); }
 .topbar-user { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .user-chip { font-size: 0.85rem; color: var(--muted); }
 
+/* Счётчик у пункта навигации: входящие и непрочитанные уведомления. */
+.nav-counter {
+  display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px;
+  border-radius: 999px; background: var(--danger); color: #fff;
+  font-size: 0.72rem; font-weight: 600; line-height: 18px; text-align: center; vertical-align: text-top;
+}
+
 .content { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
 .page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .lead { color: var(--muted); font-size: 1.05rem; }

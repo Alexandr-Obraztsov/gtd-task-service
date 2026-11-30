@@ -12,6 +12,8 @@ function reducer(state, action) {
       return { status: 'authenticated', user: action.user, expired: false };
     case 'anonymous':
       return { status: 'anonymous', user: null, expired: Boolean(action.expired) };
+    case 'user-updated':
+      return { ...state, user: action.user };
     default:
       return state;
   }
@@ -43,9 +45,17 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // Обновление настроек текущего пользователя: PATCH /auth/me и подстановка
+  // свежего публичного пользователя в контекст.
+  const updateUser = useCallback(async (patch) => {
+    const user = await authApi.updatePreferences(patch);
+    dispatch({ type: 'user-updated', user });
+    return user;
+  }, []);
+
   const value = useMemo(
-    () => ({ ...state, login, register: authApi.register, logout }),
-    [state, login, logout],
+    () => ({ ...state, login, register: authApi.register, logout, updateUser }),
+    [state, login, logout, updateUser],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

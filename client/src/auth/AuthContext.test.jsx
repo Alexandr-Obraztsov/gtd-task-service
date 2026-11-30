@@ -1,6 +1,7 @@
 // Тест реального AuthProvider (без подмены контекста из test/render):
 // истечение сеанса помечается флагом expired и доходит до /login.
 import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, vi } from 'vitest';
 
@@ -9,10 +10,11 @@ const mocks = vi.hoisted(() => ({
   login: vi.fn(),
   register: vi.fn(),
   logout: vi.fn(),
+  updatePreferences: vi.fn(),
   setSessionExpiredHandler: vi.fn(),
 }));
 
-vi.mock('../api/auth', () => ({ restoreSession: mocks.restoreSession, login: mocks.login, register: mocks.register, logout: mocks.logout }));
+vi.mock('../api/auth', () => ({ restoreSession: mocks.restoreSession, login: mocks.login, register: mocks.register, logout: mocks.logout, updatePreferences: mocks.updatePreferences }));
 vi.mock('../api/http', () => ({ setSessionExpiredHandler: mocks.setSessionExpiredHandler }));
 
 import { AuthProvider, useAuth } from './AuthContext';
@@ -55,6 +57,7 @@ beforeEach(() => {
   mocks.login.mockReset();
   mocks.register.mockReset();
   mocks.logout.mockReset();
+  mocks.updatePreferences.mockReset();
   mocks.setSessionExpiredHandler.mockReset();
 });
 
@@ -95,4 +98,36 @@ test('истёкший сеанс приводит на /login с сообщен
   });
   expect(await screen.findByTestId('login-session-expired')).toHaveTextContent('Сессия истекла. Войдите снова.');
   expect(screen.getByTestId('login-form')).toBeInTheDocument();
+});
+
+test('updateUser отправляет PATCH /auth/me и заменяет пользователя в контексте', async () => {
+  const user = userEvent.setup();
+  mocks.restoreSession.mockResolvedValue({ id: 1, email: 'user@gtd.local', role: 'user', emailNotifications: true });
+  mocks.updatePreferences.mockResolvedValue({ id: 1, email: 'user@gtd.local', role: 'user', emailNotifications: false });
+  function SettingsProbe() {
+    const { user: current, updateUser } = useAuth();
+    return (
+      <div>
+        <span data-testid="probe">{JSON.stringify({ emailNotifications: current?.emailNotifications ?? null })}</span>
+        <button type="button" onClick={() => updateUser({ emailNotifications: false })}>
+          обновить
+        </button>
+      </div>
+    );
+  }
+  render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={['/settings']}>
+        <Routes>
+          <Route path="/settings" element={<SettingsProbe />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+  await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent(JSON.stringify({ emailNotifications: true })));
+
+  await user.click(screen.getByRole('button', { name: 'обновить' }));
+  expect(mocks.updatePreferences).toHaveBeenCalledTimes(1);
+  expect(mocks.updatePreferences).toHaveBeenCalledWith({ emailNotifications: false });
+  await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent(JSON.stringify({ emailNotifications: false })));
 });
