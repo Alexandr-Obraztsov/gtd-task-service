@@ -21,3 +21,6 @@ reports/**/report.pdf
 # сквозные тесты: результаты прогонов и отчёт Playwright
 e2e/.results/
 playwright-report/
+
+# служебные материалы оркестратора не входят в репозиторий
+.orchestrator/
