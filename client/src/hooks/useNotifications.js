@@ -6,7 +6,7 @@ const POLL_INTERVAL_MS = 30000;
 
 // Polling счётчика непрочитанных уведомлений: опрос getUnreadCount() раз в 30 с,
 // пока вкладка видима; при уходе со страницы таймер и незавершённый запрос
-// отменяются — тот же приём, что в useDueReminders.
+// отменяются, а рост счётчика подхватывает useDesktopNotifications.
 export function useNotifications() {
   const [state, setState] = useState({ loading: true, unreadCount: 0, error: null });
   const [reloadKey, setReloadKey] = useState(0);

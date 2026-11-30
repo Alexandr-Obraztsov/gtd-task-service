@@ -1,0 +1,33 @@
+/* Панель «Сегодня» на главной странице для авторизованного пользователя. */
+
+.today-grid { display: grid; gap: 16px; }
+.today-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.today-card h2 { margin: 0 0 8px; font-size: 1.1rem; }
+
+.today-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.today-item {
+  display: flex; gap: 12px; align-items: flex-start; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.today-item.is-overdue { border-color: #f1b5b5; background: var(--danger-bg); }
+.today-main { flex: 1; min-width: 0; }
+.today-title { font-weight: 600; text-decoration: none; color: var(--text); overflow-wrap: anywhere; }
+a.today-title:hover { color: var(--primary); }
+.today-meta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; font-size: 0.82rem; color: var(--muted); }
+.today-card-link { margin: 12px 0 0; }
+
+.badge-overdue { background: #ffe3e3; color: var(--danger); }
+/* Типы уведомлений — единственное определение (без дублей в NotificationsPage.css):
+   чанк «/» загружается при входе в приложение и раньше страницы /notifications. */
+.badge-reminder { background: #fff3bf; color: #8a6d00; }
+.badge-due { background: #ffe3e3; color: #c92a2a; }
+
+/* Счётчики списков GTD — плитки-ссылки на пресеты фильтра задач. */
+.gtd-counts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.gtd-count {
+  display: flex; flex-direction: column; gap: 2px; min-width: 96px; padding: 8px 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; text-decoration: none;
+}
+.gtd-count-value { font-size: 1.2rem; font-weight: 700; color: var(--text); }
+.gtd-count-label { font-size: 0.82rem; color: var(--muted); }
+a.gtd-count:hover { border-color: var(--primary); }

@@ -1,0 +1,28 @@
+/* Страница /notifications (лента, фильтры, настройки).
+   Стили колокольчика NotificationCenter — в components/NotificationCenter.css,
+   правила типов уведомлений (.badge-reminder/.badge-due) — в HomePage.css:
+   это чанк входного маршрута «/», он загружается раньше страницы уведомлений. */
+
+.notifications-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.notifications-filters .btn.is-active { border-color: var(--primary); color: var(--primary); font-weight: 600; }
+.notifications-total { color: var(--muted); font-size: 0.9rem; }
+
+.notification-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.notification-item {
+  display: flex; gap: 12px; align-items: flex-start; padding: 10px 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+}
+.notification-item.is-unread { border-left: 4px solid var(--primary); }
+.notification-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.notification-title { font-weight: 600; overflow-wrap: anywhere; }
+.notification-message { color: var(--muted); overflow-wrap: anywhere; }
+.notification-meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
+.notification-unread { color: var(--primary); font-weight: 600; white-space: nowrap; }
+.notification-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+.preferences {
+  display: grid; gap: 8px; max-width: 420px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+}
+.preferences label { display: flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; }
+.preferences .field-error { margin: 0; }

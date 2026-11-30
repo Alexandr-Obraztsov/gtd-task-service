@@ -1,0 +1,7 @@
+/* Колокольчик NotificationCenter и блок браузерных уведомлений рядом с ним.
+   Правила живут в CSS самого компонента (импортируется из NotificationCenter.jsx),
+   а не в CSS страницы /notifications: Layout рендерит колокольчик на всех
+   страницах, а CSS ленивого чанка подгружается только при её посещении. */
+
+.notification-center { display: inline-flex; align-items: center; gap: 10px; }
+.desktop-notifications { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
