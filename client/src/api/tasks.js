@@ -10,11 +10,6 @@ export async function listTasks({ q, status, contextId, projectId, limit, offset
   return data;
 }
 
-export async function listDueReminders(signal) {
-  const { data } = await http.get('/tasks/reminders/due', { params: { limit: 5 }, signal });
-  return data;
-}
-
 export async function getTask(id, signal) {
   const { data } = await http.get(`/tasks/${id}`, { signal });
   return data;

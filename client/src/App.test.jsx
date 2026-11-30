@@ -7,7 +7,6 @@ import App from './App';
 
 const mocks = vi.hoisted(() => ({
   listTasks: vi.fn(),
-  listDueReminders: vi.fn(),
   getTask: vi.fn(),
   createTask: vi.fn(),
   replaceTask: vi.fn(),
@@ -20,7 +19,6 @@ const mocks = vi.hoisted(() => ({
 // Моки по путям от src/ (файл лежит в src, а не в подкаталоге страниц).
 vi.mock('./api/tasks', () => ({
   listTasks: mocks.listTasks,
-  listDueReminders: mocks.listDueReminders,
   getTask: mocks.getTask,
   createTask: mocks.createTask,
   replaceTask: mocks.replaceTask,
@@ -35,7 +33,6 @@ const TASK = { id: 7, title: 'Разобрать почту', notes: '', status:
 beforeEach(() => {
   for (const mock of Object.values(mocks)) mock.mockReset();
   mocks.listTasks.mockResolvedValue({ items: [], total: 0 });
-  mocks.listDueReminders.mockResolvedValue({ items: [], total: 0 });
   mocks.getTask.mockResolvedValue(TASK);
   mocks.listContexts.mockResolvedValue([{ id: 1, name: '@дом', isPublic: false }]);
   mocks.getUnreadCount.mockResolvedValue({ unreadCount: 0 });
