@@ -21,6 +21,27 @@ function readSecret(name) {
   return value;
 }
 
+function readOptional(name) {
+  const value = (process.env[name] || '').trim();
+  return value || undefined;
+}
+
+function readOptionalSecret(name) {
+  const value = readOptional(name);
+  if (value !== undefined && value.length < MIN_SECRET_LENGTH) {
+    throw new Error(`${name} должен содержать не менее ${MIN_SECRET_LENGTH} символов`);
+  }
+  return value;
+}
+
+function readBoolean(name, fallback) {
+  const raw = readOptional(name);
+  if (raw === undefined) {
+    return fallback;
+  }
+  return ['1', 'true', 'yes', 'on'].includes(raw.toLowerCase());
+}
+
 function readInteger(name, fallback) {
   const raw = process.env[name];
   if (raw === undefined || raw === '') {
@@ -48,14 +69,6 @@ function readChoice(name, allowed, fallback) {
   return raw;
 }
 
-function readBoolean(name, fallback) {
-  const raw = process.env[name];
-  if (raw === undefined || raw === '') {
-    return fallback;
-  }
-  return ['1', 'true', 'yes'].includes(raw.toLowerCase());
-}
-
 const nodeEnv = process.env.NODE_ENV || 'development';
 
 const jwtSecret = readSecret('JWT_SECRET');
@@ -79,6 +92,19 @@ const config = Object.freeze({
   bodyLimit: process.env.BODY_LIMIT || '10kb',
   logDir: path.resolve(__dirname, '../..', process.env.LOG_DIR || 'logs'),
   logLevel: process.env.LOG_LEVEL || (nodeEnv === 'production' ? 'info' : 'debug'),
+  release: readOptional('RELEASE') || readOptional('APP_VERSION') || readOptional('RENDER_GIT_COMMIT') || 'local',
+  logtail: Object.freeze({
+    sourceToken: readOptional('LOGTAIL_SOURCE_TOKEN'),
+    endpoint: readOptional('LOGTAIL_ENDPOINT'),
+  }),
+  loki: Object.freeze({
+    url: readOptional('LOKI_URL'),
+  }),
+  sentry: Object.freeze({
+    dsn: readOptional('SENTRY_DSN'),
+    environment: readOptional('SENTRY_ENVIRONMENT') || nodeEnv,
+  }),
+  metricsToken: readOptionalSecret('METRICS_TOKEN'),
   jwt: Object.freeze({
     accessSecret: jwtSecret,
     refreshSecret: jwtRefreshSecret,
