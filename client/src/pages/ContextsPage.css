@@ -1,0 +1,100 @@
+/* Стили страницы «Контексты» — только здесь, styles.css меняют параллельные задачи. */
+
+.contexts-sections {
+  display: grid;
+  gap: 28px;
+  margin-top: 16px;
+}
+
+.contexts-create {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+
+.contexts-create input[type='text'] {
+  flex: 1;
+  min-width: 220px;
+}
+
+.contexts-create-flag {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.9rem;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.contexts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.contexts-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.contexts-item-main {
+  flex: 1;
+  min-width: 200px;
+}
+
+.contexts-item-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.contexts-item-meta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 2px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.contexts-item-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.contexts-rename-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 220px;
+}
+
+.contexts-rename-form input[type='text'] {
+  flex: 1;
+  min-width: 160px;
+}
+
+.contexts-badge-public {
+  background: #d0ebff;
+  color: #1864ab;
+}
+
+.contexts-badge-mine {
+  background: #d3f9d8;
+  color: #2b8a3e;
+}
