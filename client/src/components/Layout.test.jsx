@@ -252,3 +252,35 @@ test('layout-nav-login — ведёт на страницу входа, layout-n
   await user.click(screen.getByTestId('layout-nav-register'));
   expect(await screen.findByText('страница-регистрации')).toBeInTheDocument();
 });
+
+// Мобильное меню: кнопка открывает выдвижную панель (aria-expanded и класс оболочки), фон закрывает.
+test('layout-menu — открывает выдвижную панель и закрывает её по фону', async () => {
+  const user = userEvent.setup();
+  renderLayout();
+  const menu = screen.getByTestId('layout-menu');
+  expect(menu).toHaveAttribute('aria-expanded', 'false');
+  expect(document.querySelector('.app')).not.toHaveClass('sidebar-open');
+
+  await user.click(menu);
+  expect(screen.getByTestId('layout-menu')).toHaveAttribute('aria-expanded', 'true');
+  expect(document.querySelector('.app')).toHaveClass('sidebar-open');
+
+  await user.click(document.querySelector('.sidebar-backdrop'));
+  expect(screen.getByTestId('layout-menu')).toHaveAttribute('aria-expanded', 'false');
+  expect(document.querySelector('.app')).not.toHaveClass('sidebar-open');
+});
+
+test('layout-menu — закрывает панель при переходе по ссылке', async () => {
+  const user = userEvent.setup();
+  renderLayout();
+  await user.click(screen.getByTestId('layout-menu'));
+  expect(document.querySelector('.app')).toHaveClass('sidebar-open');
+
+  await user.click(screen.getByTestId('layout-nav-contexts'));
+  expect(document.querySelector('.app')).not.toHaveClass('sidebar-open');
+});
+
+test('layout-menu — анониму не виден', () => {
+  renderLayout('/', { status: 'anonymous' });
+  expect(screen.queryByTestId('layout-menu')).not.toBeInTheDocument();
+});
