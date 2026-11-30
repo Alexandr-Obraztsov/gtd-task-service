@@ -1,5 +1,5 @@
-// Дымовые сценарии аутентификации: регистрация, выход, вход, неверный пароль.
-// Локаторы — только по data-testid (getByTestId).
+// Сценарии аутентификации: регистрация, выход, вход, неверный пароль,
+// истечение сеанса. Локаторы — только по data-testid (getByTestId).
 const { test, expect } = require('@playwright/test');
 const { createTestUser, loginViaUi, seededAccounts, uniqueEmail, TEST_PASSWORD } = require('./helpers');
 
@@ -49,5 +49,23 @@ test.describe('Аутентификация', () => {
     await expect(alert).toBeVisible();
     await expect(alert).toContainText('Не удалось');
     await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test('истечение сеанса возвращает на страницу входа с сообщением', async ({ page, request }) => {
+    const user = await createTestUser(request, 'expired');
+    await loginViaUi(page, user.email, user.password);
+
+    // Refresh-cookie удаляется: после истечения access-токена (E2E_ACCESS_TTL_SECONDS
+    // на стенде) обновить сеанс будет нечем. Переход по навигации клиентский —
+    // restoreSession при полной перезагрузке страницы сам молча отправил бы на вход.
+    await page.context().clearCookies();
+    await page.waitForTimeout(6000);
+
+    await page.getByTestId('layout-nav-inbox').click();
+
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByTestId('login-session-expired')).toBeVisible();
+    await expect(page.getByTestId('login-form')).toBeVisible();
+    await expect(page.getByTestId('layout-logout')).toBeHidden();
   });
 });

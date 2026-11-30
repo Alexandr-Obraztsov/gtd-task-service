@@ -26,11 +26,18 @@ function e2eDatabaseUrl() {
 
 // Временный каталог журналов сервера стенда (REMINDER_MAIL_TRANSPORT=log пишет mail.log туда);
 // mkdtemp даёт уникальный каталог на прогон — параллельные прогоны не делят журналы.
-const E2E_LOG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'gtd-e2e-logs-'));
+// Конфиг вычисляется заново в каждом воркере, поэтому каталог создаёт только процесс,
+// который его ещё не унаследовал: иначе воркер перезаписал бы E2E_LOG_DIR пустым каталогом
+// и не увидел бы mail.log, который сервер пишет в каталог раннера.
+const E2E_LOG_DIR = process.env.E2E_LOG_DIR ?? fs.mkdtempSync(path.join(os.tmpdir(), 'gtd-e2e-logs-'));
 
-// Значения для сценариев и скрипта подготовки.
+// Значения для сценариев и скрипта подготовки. E2E_LOG_DIR открывает сценариям
+// mail.log стенда (транспорт log), E2E_ACCESS_TTL_SECONDS — срок жизни
+// access-токена для сценария истечения сеанса.
 process.env.E2E_API_URL = API_URL;
 process.env.E2E_CLIENT_URL = CLIENT_URL;
+process.env.E2E_LOG_DIR = E2E_LOG_DIR;
+process.env.E2E_ACCESS_TTL_SECONDS = '5';
 
 module.exports = defineConfig({
   testDir: './e2e',
@@ -71,6 +78,14 @@ module.exports = defineConfig({
         REMINDER_MAIL_TRANSPORT: 'log',
         LOG_DIR: E2E_LOG_DIR,
         CORS_ORIGINS: CLIENT_URL,
+        // Короткий access-токен: сценарий истечения сеанса не ждёт 15 минут.
+        // Остальным запросам это прозрачно — клиент сам обновляет токен.
+        JWT_ACCESS_TTL: `${process.env.E2E_ACCESS_TTL_SECONDS}s`,
+        // Прогон делает сотни запросов к /auth с одного IP (регистрации,
+        // входы помощников) — лимиты стенда подняты, чтобы сценарии не упирались
+        // в 429; на продуктивную настройку лимитов это не влияет.
+        RATE_LIMIT_MAX: '1000000',
+        AUTH_RATE_LIMIT_MAX: '1000000',
       },
     },
     {
