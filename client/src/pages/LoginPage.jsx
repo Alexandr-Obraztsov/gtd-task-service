@@ -30,9 +30,15 @@ export default function LoginPage() {
   }
 
   const errors = error ? fieldErrors(error) : {};
+  const sessionExpired = Boolean(location.state?.sessionExpired);
   return (
     <form className="card form narrow" onSubmit={handleSubmit} data-testid="login-form">
       <h1>Вход</h1>
+      {sessionExpired && (
+        <div className="state state-error" role="alert" data-testid="login-session-expired">
+          Сессия истекла. Войдите снова.
+        </div>
+      )}
       <label>
         Email
         <input

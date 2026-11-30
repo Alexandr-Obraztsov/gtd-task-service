@@ -1,6 +1,6 @@
 // Важно: этот импорт — первый (подменяет AuthContext).
 import { renderWithProviders } from '../test/render';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TaskItem } from './TaskItem';
 
@@ -28,6 +28,30 @@ test('task-item-toggle — недоступен, пока задача сохр�
   expect(screen.getByTestId('task-item-toggle')).toBeDisabled();
 });
 
+test('task-item-toggle — во время сохранения aria-busy="true"', () => {
+  renderItem({ ...TASK, pending: true });
+  expect(screen.getByTestId('task-item-toggle')).toHaveAttribute('aria-busy', 'true');
+});
+
+test('task-item-toggle — без сохранения атрибута aria-busy нет', () => {
+  renderItem(TASK);
+  expect(screen.getByTestId('task-item-toggle')).not.toHaveAttribute('aria-busy');
+});
+
+test('task-item-saving — во время сохранения «сохраняется…» в живом регионе aria-live="polite"', () => {
+  renderItem({ ...TASK, pending: true });
+  const region = screen.getByTestId('task-item-saving');
+  expect(region).toHaveAttribute('aria-live', 'polite');
+  expect(region).toHaveTextContent('сохраняется…');
+});
+
+test('task-item-saving — регион смонтирован и пуст вне сохранения', () => {
+  renderItem(TASK);
+  const region = screen.getByTestId('task-item-saving');
+  expect(region).toHaveAttribute('aria-live', 'polite');
+  expect(region).toHaveTextContent('');
+});
+
 test('task-item-title — ссылка на «/tasks/:id» с названием задачи', async () => {
   const user = userEvent.setup();
   renderItem();
@@ -44,12 +68,30 @@ test('task-item-title — у сохраняющейся задачи вмест�
   expect(screen.getByText('сохраняется…')).toBeInTheDocument();
 });
 
-test('task-item-delete — удаляет: onRemove получает id', async () => {
+test('task-item-delete — удаляет после подтверждения: onRemove получает id', async () => {
   const user = userEvent.setup();
   const { onRemove } = renderItem();
   await user.click(screen.getByTestId('task-item-delete'));
+  expect(onRemove).not.toHaveBeenCalled(); // без подтверждения не удаляем
+  await user.click(await screen.findByTestId('confirm-ok'));
   expect(onRemove).toHaveBeenCalledTimes(1);
   expect(onRemove).toHaveBeenCalledWith(5);
+});
+
+test('task-item-delete — «Отмена» и Escape закрывают диалог без удаления', async () => {
+  const user = userEvent.setup();
+  const { onRemove } = renderItem();
+  await user.click(screen.getByTestId('task-item-delete'));
+  expect(await screen.findByTestId('confirm-dialog')).toBeInTheDocument();
+  await user.click(screen.getByTestId('confirm-cancel'));
+  expect(onRemove).not.toHaveBeenCalled();
+  expect(screen.queryByTestId('confirm-dialog')).not.toBeInTheDocument();
+
+  await user.click(screen.getByTestId('task-item-delete'));
+  await screen.findByTestId('confirm-dialog');
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(onRemove).not.toHaveBeenCalled();
+  expect(screen.queryByTestId('confirm-dialog')).not.toBeInTheDocument();
 });
 
 test('task-item-delete — недоступен, пока задача сохраняется', () => {

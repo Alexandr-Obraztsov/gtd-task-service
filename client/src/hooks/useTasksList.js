@@ -3,12 +3,12 @@ import * as tasksApi from '../api/tasks';
 import { isCancelled, normalizeError } from '../api/errors';
 import { flags } from '../perf/flags';
 
-const initialState = { items: [], total: 0, loading: true, error: null, mutationError: null };
+const initialState = { items: [], total: 0, loading: true, error: null, mutationError: null, inboxNotice: null };
 
 function reducer(state, action) {
   switch (action.type) {
     case 'load':
-      return { ...state, loading: true, error: null };
+      return { ...state, loading: true, error: null, inboxNotice: null };
     case 'loaded':
       return { ...state, loading: false, items: action.page.items, total: action.page.total };
     case 'failed':
@@ -26,6 +26,8 @@ function reducer(state, action) {
     }
     case 'mutationFailed':
       return { ...state, mutationError: action.error };
+    case 'inboxNotice':
+      return { ...state, inboxNotice: action.notice };
     case 'dismissMutationError':
       return { ...state, mutationError: null };
     default:
@@ -65,13 +67,31 @@ export function useTasksList({ q, status, limit, offset }) {
   const create = useCallback(
     async (title) => {
       const payload = { title };
+      // Новая задача всегда попадает во «Входящие»: при активном поиске или
+      // фильтре статуса (кроме inbox) в текущий список её не вставляем,
+      // вместо этого показываем заметку со ссылкой на /inbox.
+      const filtered = Boolean(q) || (Boolean(status) && status !== 'inbox');
+      const notifyInbox = () => dispatch({ type: 'inboxNotice', notice: 'Задача добавлена во входящие' });
       if (!flags.optimistic) {
         try {
-          dispatch({ type: 'add', task: await tasksApi.createTask(payload) });
+          const saved = await tasksApi.createTask(payload);
+          if (filtered) notifyInbox();
+          else dispatch({ type: 'add', task: saved });
+          return true;
         } catch (error) {
           fail(error);
+          return false;
         }
-        return;
+      }
+      if (filtered) {
+        try {
+          await tasksApi.createTask(payload);
+          notifyInbox();
+          return true;
+        } catch (error) {
+          fail(error);
+          return false;
+        }
       }
       tempId.current += 1;
       const id = 'tmp-' + tempId.current;
@@ -79,12 +99,14 @@ export function useTasksList({ q, status, limit, offset }) {
       dispatch({ type: 'add', task: draft });
       try {
         dispatch({ type: 'replace', id, task: await tasksApi.createTask(payload) });
+        return true;
       } catch (error) {
         dispatch({ type: 'remove', id });
         fail(error);
+        return false;
       }
     },
-    [fail],
+    [fail, q, status],
   );
 
   const remove = useCallback(
@@ -108,7 +130,9 @@ export function useTasksList({ q, status, limit, offset }) {
     async (id) => {
       const task = itemsRef.current.find((item) => item.id === id);
       if (!task) return;
-      const nextStatus = task.status === 'done' ? 'inbox' : 'done';
+      // Снятие «готово» возвращает прежний статус (сервер хранит его в previousStatus);
+      // без поля — во «Входящие», как раньше.
+      const nextStatus = task.status === 'done' ? task.previousStatus || 'inbox' : 'done';
       if (flags.optimistic) dispatch({ type: 'replace', id, task: { ...task, status: nextStatus } });
       try {
         const saved = await tasksApi.patchTask(id, { status: nextStatus });

@@ -11,9 +11,11 @@ const EMPTY_FORM = { title: '', notes: '', status: 'inbox', dueDate: '', remindA
 function validate(form) {
   const errors = {};
   if (!form.title.trim()) errors.title = 'Введите название задачи';
-  if (form.title.length > 200) errors.title = 'Не более 200 символов';
   if (form.notes.length > 2000) errors.notes = 'Не более 2000 символов';
   if (form.status === 'scheduled' && !form.dueDate) errors.dueDate = 'Для статуса «Запланировано» нужен срок';
+  if (form.remindAt && form.dueDate && new Date(form.remindAt) >= new Date(form.dueDate)) {
+    errors.remindAt = 'Напоминание должно быть раньше срока';
+  }
   return errors;
 }
 
@@ -45,6 +47,8 @@ export default function TaskFormPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY_FORM);
   const [contexts, setContexts] = useState([]);
+  const [contextsFailed, setContextsFailed] = useState(false);
+  const [contextsKey, setContextsKey] = useState(0);
   const [loading, setLoading] = useState(isEdit);
   const [loadError, setLoadError] = useState(null);
   const [errors, setErrors] = useState({});
@@ -54,21 +58,30 @@ export default function TaskFormPage() {
   useEffect(() => {
     const controller = new AbortController();
     listContexts(controller.signal)
-      .then(setContexts)
-      .catch(() => {});
-    if (isEdit) {
-      getTask(id, controller.signal)
-        .then((task) => {
-          setForm(toForm(task));
+      .then((list) => {
+        setContexts(list);
+        setContextsFailed(false);
+      })
+      .catch((error) => {
+        if (!isCancelled(error)) setContextsFailed(true);
+      });
+    return () => controller.abort();
+  }, [contextsKey]);
+
+  useEffect(() => {
+    if (!isEdit) return undefined;
+    const controller = new AbortController();
+    getTask(id, controller.signal)
+      .then((task) => {
+        setForm(toForm(task));
+        setLoading(false);
+      })
+      .catch((error) => {
+        if (!isCancelled(error)) {
+          setLoadError(normalizeError(error));
           setLoading(false);
-        })
-        .catch((error) => {
-          if (!isCancelled(error)) {
-            setLoadError(normalizeError(error));
-            setLoading(false);
-          }
-        });
-    }
+        }
+      });
     return () => controller.abort();
   }, [id, isEdit]);
 
@@ -112,7 +125,10 @@ export default function TaskFormPage() {
 
       <label>
         Заметки
-        <textarea name="notes" rows={4} value={form.notes} onChange={handleChange} data-testid="task-form-notes" />
+        <textarea name="notes" rows={4} value={form.notes} maxLength={2000} onChange={handleChange} data-testid="task-form-notes" />
+        <span className="field-counter" data-testid="task-form-notes-counter">
+          {form.notes.length}/2000
+        </span>
         {errors.notes && <span className="field-error">{errors.notes}</span>}
       </label>
 
@@ -139,6 +155,15 @@ export default function TaskFormPage() {
           </select>
         </label>
       </div>
+
+      {contextsFailed && (
+        <div className="state state-error" role="alert" data-testid="task-form-contexts-error">
+          <span>Не удалось загрузить контексты.</span>{' '}
+          <button type="button" className="btn btn-small" onClick={() => setContextsKey((key) => key + 1)} data-testid="task-form-contexts-retry">
+            Повторить
+          </button>
+        </div>
+      )}
 
       <div className="form-row">
         <label>

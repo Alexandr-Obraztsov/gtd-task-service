@@ -1,6 +1,6 @@
 // Важно: этот импорт — первый (подменяет AuthContext).
 import { renderWithProviders } from '../test/render';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import TaskDetailsPage from './TaskDetailsPage';
@@ -56,12 +56,13 @@ test('task-details-back — ссылка на список задач в обы�
   expect(await screen.findByText('страница-задач')).toBeInTheDocument();
 });
 
-test('task-details-back-error — ссылка на список в ветке ошибки (404)', async () => {
+test('task-details-back — та же ссылка в ветке ошибки (404), дублей нет', async () => {
   const user = userEvent.setup();
   mocks.getTask.mockRejectedValueOnce(errorWith(404));
   renderDetails();
-  const link = await screen.findByTestId('task-details-back-error');
+  const link = await screen.findByTestId('task-details-back');
   expect(link).toHaveAttribute('href', '/tasks');
+  expect(screen.getAllByTestId('task-details-back')).toHaveLength(1); // блок «← К списку задач» один
   await user.click(link);
   expect(await screen.findByText('страница-задач')).toBeInTheDocument();
 });
@@ -70,6 +71,13 @@ test('ошибка 404 — «Повторить» не показывается'
   mocks.getTask.mockRejectedValueOnce(errorWith(404));
   renderDetails();
   expect(await screen.findByRole('alert')).toHaveTextContent('Задача не найдена');
+  expect(screen.queryByTestId('feedback-retry')).not.toBeInTheDocument();
+});
+
+test('ошибка 403 (чужая задача) — «Повторить» тоже не показывается', async () => {
+  mocks.getTask.mockRejectedValueOnce(errorWith(403, 'FOREIGN_RESOURCE', 'Чужая задача'));
+  renderDetails();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Чужая задача');
   expect(screen.queryByTestId('feedback-retry')).not.toBeInTheDocument();
 });
 
@@ -92,24 +100,36 @@ test('task-details-edit — ссылка на редактирование эт�
   expect(await screen.findByText('страница-редактирования')).toBeInTheDocument();
 });
 
-test('task-details-delete — подтверждение и удаление переводят на список', async () => {
+test('task-details-delete — подтверждение в ConfirmDialog и удаление переводят на список', async () => {
   const user = userEvent.setup();
-  const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
   renderDetails();
   await user.click(await screen.findByTestId('task-details-delete'));
-  expect(confirmSpy).toHaveBeenCalledWith('Удалить задачу безвозвратно?');
+
+  const dialog = await screen.findByTestId('confirm-dialog');
+  expect(dialog).toHaveAttribute('role', 'dialog');
+  expect(dialog).toHaveAttribute('aria-modal', 'true');
+  expect(screen.getByTestId('confirm-cancel')).toHaveFocus();
+
+  await user.click(screen.getByTestId('confirm-ok'));
   expect(mocks.deleteTask).toHaveBeenCalledTimes(1);
   expect(mocks.deleteTask).toHaveBeenCalledWith('5');
   expect(await screen.findByText('страница-задач')).toBeInTheDocument();
 });
 
-test('task-details-delete — отмена подтверждения не удаляет', async () => {
+test('task-details-delete — «Отмена» и Escape не удаляют', async () => {
   const user = userEvent.setup();
-  vi.spyOn(window, 'confirm').mockReturnValue(false);
   renderDetails();
   await user.click(await screen.findByTestId('task-details-delete'));
+  expect(await screen.findByTestId('confirm-dialog')).toBeInTheDocument();
+  await user.click(screen.getByTestId('confirm-cancel'));
   expect(mocks.deleteTask).not.toHaveBeenCalled();
-  expect(screen.getByText('Задача пять')).toBeInTheDocument();
+  expect(screen.queryByTestId('confirm-dialog')).not.toBeInTheDocument();
+
+  await user.click(await screen.findByTestId('task-details-delete'));
+  expect(await screen.findByTestId('confirm-dialog')).toBeInTheDocument();
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(mocks.deleteTask).not.toHaveBeenCalled();
+  expect(screen.queryByTestId('confirm-dialog')).not.toBeInTheDocument();
 });
 
 test('task-details-delete — кнопка не показывается пользователю с ролью user', async () => {
@@ -118,14 +138,15 @@ test('task-details-delete — кнопка не показывается пол�
   expect(screen.queryByTestId('task-details-delete')).not.toBeInTheDocument();
 });
 
-test('task-details-delete — ошибка удаления показывает сообщение', async () => {
+test('task-details-delete — ошибка удаления показывает сообщение, диалог закрыт', async () => {
   const user = userEvent.setup();
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
   mocks.deleteTask.mockRejectedValueOnce(errorWith(500, 'HTTP_ERROR', 'Ошибка сервера (500)'));
   renderDetails();
   await user.click(await screen.findByTestId('task-details-delete'));
+  await user.click(await screen.findByTestId('confirm-ok'));
   expect(await screen.findByRole('alert')).toHaveTextContent('Ошибка сервера (500)');
   expect(screen.getByText('Задача пять')).toBeInTheDocument();
+  expect(screen.queryByTestId('confirm-dialog')).not.toBeInTheDocument();
 });
 
 test('карточка показывает заметки, имя контекста и даты', async () => {

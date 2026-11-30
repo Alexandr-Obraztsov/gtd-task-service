@@ -142,3 +142,15 @@ test('анонимному показывается заголовок «Вхо�
   renderLogin();
   expect(screen.getByRole('heading', { level: 1, name: 'Вход' })).toBeInTheDocument();
 });
+
+test('после истечения сеанса показывается «Сессия истекла. Войдите снова.»', () => {
+  renderLogin([{ pathname: '/login', state: { from: '/tasks', sessionExpired: true } }]);
+  const notice = screen.getByTestId('login-session-expired');
+  expect(notice).toHaveAttribute('role', 'alert');
+  expect(notice).toHaveTextContent('Сессия истекла. Войдите снова.');
+});
+
+test('без истечения сеанса сообщение о сессии не показывается', () => {
+  renderLogin();
+  expect(screen.queryByTestId('login-session-expired')).not.toBeInTheDocument();
+});

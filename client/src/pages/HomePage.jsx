@@ -9,7 +9,7 @@ function Reminders() {
   if (loading) return <Spinner label="Загружаем напоминания…" />;
   if (error) return <ErrorMessage error={error} onRetry={reload} />;
   if (items.length === 0) {
-    return <EmptyState title="Нет просроченных напоминаний" hint="Список обновляется раз в 30 секунд." />;
+    return <EmptyState title="Наступивших напоминаний нет" hint="Список обновляется раз в 30 секунд." />;
   }
   return (
     <ul className="task-list">

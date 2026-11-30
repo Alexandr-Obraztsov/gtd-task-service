@@ -4,11 +4,24 @@ import { fieldErrors, normalizeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorMessage } from '../components/Feedback';
 
+const PASSWORD_ERROR = 'Пароль должен содержать 8–72 символа, букву, цифру и спецсимвол';
+
+// Клиентская проверка сложности: те же правила, что требует сервер.
+function isValidPassword(password) {
+  if (password.length < 8 || password.length > 72) return false;
+  if (!/[A-Za-zА-Яа-яЁё]/.test(password)) return false;
+  if (!/\d/.test(password)) return false;
+  if (!/[^A-Za-zА-Яа-яЁё0-9]/.test(password)) return false;
+  return true;
+}
+
 export default function RegisterPage() {
   const { status, register, login } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState(null);
+  const [passwordError, setPasswordError] = useState(null);
+  const [loginFailed, setLoginFailed] = useState(false);
   const [pending, setPending] = useState(false);
 
   if (status === 'authenticated') {
@@ -17,17 +30,34 @@ export default function RegisterPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setPending(true);
     setError(null);
+    setLoginFailed(false);
+    if (!isValidPassword(form.password)) {
+      setPasswordError(PASSWORD_ERROR);
+      return;
+    }
+    setPasswordError(null);
+    setPending(true);
+    const email = form.email.trim();
+    let registered = false;
     try {
-      const email = form.email.trim();
       await register(email, form.password);
+      registered = true;
       await login(email, form.password);
       navigate('/tasks', { replace: true });
     } catch (caught) {
-      setError(normalizeError(caught));
+      if (registered) {
+        setLoginFailed(true); // аккаунт создан, но вход не удался: зовём на страницу входа
+      } else {
+        setError(normalizeError(caught));
+      }
       setPending(false);
     }
+  }
+
+  function handlePasswordChange(event) {
+    setForm({ ...form, password: event.target.value });
+    setPasswordError(null);
   }
 
   const errors = error ? fieldErrors(error) : {};
@@ -55,13 +85,22 @@ export default function RegisterPage() {
           minLength={8}
           maxLength={72}
           value={form.password}
-          onChange={(event) => setForm({ ...form, password: event.target.value })}
+          onChange={handlePasswordChange}
           data-testid="register-password"
         />
         <span className="hint">8–72 символа: буква, цифра и спецсимвол</span>
+        {passwordError && <span className="field-error">{passwordError}</span>}
         {errors.password && <span className="field-error">{errors.password}</span>}
       </label>
-      {error && <ErrorMessage error={error} />}
+      {loginFailed && (
+        <div className="state state-error" role="alert" data-testid="register-login-failed">
+          <p>Аккаунт создан, но войти не удалось. Войдите на странице входа.</p>
+          <Link to="/login" data-testid="register-login-failed-link">
+            Перейти на страницу входа
+          </Link>
+        </div>
+      )}
+      {!loginFailed && error && <ErrorMessage error={error} />}
       <button type="submit" className="btn btn-primary" disabled={pending} data-testid="register-submit">
         {pending ? 'Создание…' : 'Создать аккаунт'}
       </button>

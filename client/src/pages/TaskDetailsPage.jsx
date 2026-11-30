@@ -4,6 +4,7 @@ import { listContexts } from '../api/contexts';
 import { isCancelled, normalizeError } from '../api/errors';
 import { deleteTask, getTask } from '../api/tasks';
 import { useAuth } from '../auth/AuthContext';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage, Spinner } from '../components/Feedback';
 import { STATUS_LABELS, formatDate } from '../utils/format';
 
@@ -14,6 +15,7 @@ export default function TaskDetailsPage() {
   const [state, setState] = useState({ loading: true, task: null, contextName: null, error: null });
   const [reloadKey, setReloadKey] = useState(0);
   const [deleteError, setDeleteError] = useState(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -32,7 +34,7 @@ export default function TaskDetailsPage() {
   }, [id, reloadKey]);
 
   const handleDelete = useCallback(async () => {
-    if (!window.confirm('Удалить задачу безвозвратно?')) return;
+    setConfirmingDelete(false);
     try {
       await deleteTask(id);
       navigate('/tasks');
@@ -43,24 +45,29 @@ export default function TaskDetailsPage() {
 
   const { loading, task, contextName, error } = state;
   if (loading) return <Spinner label="Загружаем задачу…" />;
+
+  const backLink = (
+    <p>
+      <Link to="/tasks" data-testid="task-details-back">
+        ← К списку задач
+      </Link>
+    </p>
+  );
+
   if (error) {
+    // 404 и 403 повтором не исправить: задача не существует или чужая.
+    const canRetry = error.status !== 404 && error.status !== 403;
     return (
       <>
-        <ErrorMessage error={error} onRetry={error.status === 404 ? undefined : () => setReloadKey((key) => key + 1)} />
-        <Link to="/tasks" data-testid="task-details-back-error">
-          ← К списку задач
-        </Link>
+        {backLink}
+        <ErrorMessage error={error} onRetry={canRetry ? () => setReloadKey((key) => key + 1) : undefined} />
       </>
     );
   }
 
   return (
     <article className="card">
-      <p>
-        <Link to="/tasks" data-testid="task-details-back">
-          ← К списку задач
-        </Link>
-      </p>
+      {backLink}
       <h1>{task.title}</h1>
       <span className={`badge badge-${task.status}`}>{STATUS_LABELS[task.status]}</span>
       <dl className="details">
@@ -83,11 +90,19 @@ export default function TaskDetailsPage() {
           Редактировать
         </Link>
         {user.role === 'admin' && (
-          <button type="button" className="btn btn-danger" onClick={handleDelete} data-testid="task-details-delete">
+          <button type="button" className="btn btn-danger" onClick={() => setConfirmingDelete(true)} data-testid="task-details-delete">
             Удалить
           </button>
         )}
       </div>
+      {confirmingDelete && (
+        <ConfirmDialog
+          title="Удалить задачу?"
+          message={`Задача «${task.title}» будет удалена безвозвратно.`}
+          onConfirm={handleDelete}
+          onCancel={() => setConfirmingDelete(false)}
+        />
+      )}
     </article>
   );
 }

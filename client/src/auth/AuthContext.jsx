@@ -4,14 +4,14 @@ import { setSessionExpiredHandler } from '../api/http';
 
 const AuthContext = createContext(null);
 
-const initialState = { status: 'loading', user: null };
+const initialState = { status: 'loading', user: null, expired: false };
 
 function reducer(state, action) {
   switch (action.type) {
     case 'authenticated':
-      return { status: 'authenticated', user: action.user };
+      return { status: 'authenticated', user: action.user, expired: false };
     case 'anonymous':
-      return { status: 'anonymous', user: null };
+      return { status: 'anonymous', user: null, expired: Boolean(action.expired) };
     default:
       return state;
   }
@@ -21,7 +21,9 @@ export function AuthProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
   useEffect(() => {
-    setSessionExpiredHandler(() => dispatch({ type: 'anonymous' }));
+    // Неудачный refresh-запрос: сеанс истёк — помечаем это, чтобы /login
+    // показал «Сессия истекла. Войдите снова.» вместо молчаливого редиректа.
+    setSessionExpiredHandler(() => dispatch({ type: 'anonymous', expired: true }));
     authApi
       .restoreSession()
       .then((user) => dispatch({ type: 'authenticated', user }))

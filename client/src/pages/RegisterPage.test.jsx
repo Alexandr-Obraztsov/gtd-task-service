@@ -84,6 +84,56 @@ test('register-submit — после успеха переход на «/tasks»
   expect(await screen.findByText('страница-задач')).toBeInTheDocument();
 });
 
+test('register-submit — слабый пароль отклоняется на клиенте, register не вызывается', async () => {
+  const user = userEvent.setup();
+  renderRegister();
+  await user.type(screen.getByTestId('register-email'), 'new@test.local');
+  for (const weak of ['коротк', '12345678', 'парольбезцифр', 'пароль12']) {
+    await user.clear(screen.getByTestId('register-password'));
+    await user.type(screen.getByTestId('register-password'), weak);
+    await user.click(screen.getByTestId('register-submit'));
+    expect(await screen.findByText('Пароль должен содержать 8–72 символа, букву, цифру и спецсимвол')).toBeInTheDocument();
+    expect(mockAuthValue.register).not.toHaveBeenCalled();
+    expect(mockAuthValue.login).not.toHaveBeenCalled();
+  }
+  expect(screen.getByTestId('register-submit')).toBeEnabled();
+});
+
+test('register-submit — после исправления пароля ошибка снимается и отправка проходит', async () => {
+  const user = userEvent.setup();
+  renderRegister();
+  mockAuthValue.register.mockResolvedValueOnce({ id: 2 });
+  mockAuthValue.login.mockResolvedValueOnce({ id: 2 });
+  await user.type(screen.getByTestId('register-email'), 'new@test.local');
+  await user.type(screen.getByTestId('register-password'), '12345678');
+  await user.click(screen.getByTestId('register-submit'));
+  expect(await screen.findByText('Пароль должен содержать 8–72 символа, букву, цифру и спецсимвол')).toBeInTheDocument();
+  await user.clear(screen.getByTestId('register-password'));
+  await user.type(screen.getByTestId('register-password'), 'пароль-123');
+  expect(screen.queryByText('Пароль должен содержать 8–72 символа, букву, цифру и спецсимвол')).not.toBeInTheDocument();
+  await user.click(screen.getByTestId('register-submit'));
+  expect(mockAuthValue.register).toHaveBeenCalledTimes(1);
+  expect(await screen.findByText('страница-задач')).toBeInTheDocument();
+});
+
+test('register-submit — регистрация удалась, вход нет: заметка со ссылкой на страницу входа', async () => {
+  const user = userEvent.setup();
+  renderRegister();
+  mockAuthValue.register.mockResolvedValueOnce({ id: 2 });
+  mockAuthValue.login.mockRejectedValueOnce(new Error('сеть недоступна'));
+  await fillAndSubmit(user);
+
+  const notice = await screen.findByTestId('register-login-failed');
+  expect(notice).toHaveTextContent('Аккаунт создан, но войти не удалось. Войдите на странице входа.');
+  const link = screen.getByTestId('register-login-failed-link');
+  expect(link).toHaveAttribute('href', '/login');
+  expect(screen.getByTestId('register-submit')).toBeEnabled();
+  expect(screen.queryByTestId('error-message')).not.toBeInTheDocument(); // баннер сетевой ошибки не нужен
+
+  await user.click(link);
+  expect(await screen.findByText('страница-входа')).toBeInTheDocument();
+});
+
 test('register-login-link — ведёт на страницу входа', async () => {
   const user = userEvent.setup();
   renderRegister();

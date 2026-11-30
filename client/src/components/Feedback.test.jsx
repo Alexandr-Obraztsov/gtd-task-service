@@ -33,12 +33,12 @@ test('feedback-retry — кнопка вызывет onRetry', async () => {
 
 test('EmptyState — заголовок, подсказка и содержимое', () => {
   renderWithProviders(
-    <EmptyState title="Задач пока нет" hint="Добавьте первую задачу в форме выше или создайте подробную.">
+    <EmptyState title="Задач пока нет" hint="Добавьте первую задачу в форме выше или создайте подробную задачу.">
       <a href="/tasks/new">Создать задачу</a>
     </EmptyState>,
   );
   expect(screen.getByText('Задач пока нет')).toBeInTheDocument();
-  expect(screen.getByText('Добавьте первую задачу в форме выше или создайте подробную.')).toBeInTheDocument();
+  expect(screen.getByText('Добавьте первую задачу в форме выше или создайте подробную задачу.')).toBeInTheDocument();
   expect(screen.getByText('Создать задачу')).toBeInTheDocument();
 });
 

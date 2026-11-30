@@ -92,15 +92,28 @@ test('tasks-quick-add-submit — пустой черновик не отправ
   expect(mocks.createTask).toHaveBeenCalledWith({ title: 'Быстрая задача' });
 });
 
-test('tasks-quick-add-submit — задача появляется в списке, черновик очищается', async () => {
+test('tasks-quick-add-submit — задача появляется в списке, черновик очищается после успешного ответа', async () => {
   const user = userEvent.setup();
   renderList();
   await screen.findByText('Первая задача');
   await user.type(screen.getByTestId('tasks-quick-add-input'), 'Быстрая задача');
   await user.click(screen.getByTestId('tasks-quick-add-submit'));
-  expect(await screen.findByText('Быстрая задача')).toBeInTheDocument();
-  expect(screen.getByTestId('tasks-quick-add-input')).toHaveValue('');
+  // Черновик заменён сохранённой задачей (ссылкой), поле очищено.
+  await waitFor(() => expect(screen.getByTestId('tasks-quick-add-input')).toHaveValue(''));
+  expect(screen.getByRole('link', { name: 'Быстрая задача' })).toHaveAttribute('href', '/tasks/99');
   expect(screen.getByText('Всего: 3')).toBeInTheDocument();
+});
+
+test('tasks-quick-add-input — при ошибке добавления черновик остаётся в поле', async () => {
+  const user = userEvent.setup();
+  renderList();
+  await screen.findByText('Первая задача');
+  mocks.createTask.mockRejectedValueOnce(new Error('сеть недоступна'));
+  await user.type(screen.getByTestId('tasks-quick-add-input'), 'Быстрая задача');
+  await user.click(screen.getByTestId('tasks-quick-add-submit'));
+  await screen.findByRole('alert');
+  expect(screen.getByTestId('tasks-quick-add-input')).toHaveValue('Быстрая задача');
+  expect(screen.queryByTestId('tasks-inbox-notice')).not.toBeInTheDocument();
 });
 
 test('ошибка добавления — баннер с сообщением сервера', async () => {
@@ -135,12 +148,61 @@ test('tasks-search-input — поиск перезапрашивает спис�
   await waitFor(() => expect(mocks.listTasks).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'вторая', offset: 0 }), expect.anything()));
 });
 
+test('tasks-search-input — длина ввода ограничена 100 символами', () => {
+  renderList();
+  expect(screen.getByTestId('tasks-search-input')).toHaveAttribute('maxLength', '100');
+});
+
+test('tasks-contexts-retry — ошибка загрузки контекстов показывается и повтор запрашивает их снова', async () => {
+  const user = userEvent.setup();
+  mocks.listContexts.mockReset().mockRejectedValueOnce(new Error('сеть недоступна')).mockResolvedValue([{ id: 3, name: 'Дом' }]);
+  renderList();
+  expect(await screen.findByTestId('tasks-contexts-error')).toHaveTextContent('Не удалось загрузить контексты.');
+  expect(screen.queryByText('Дом')).not.toBeInTheDocument();
+
+  await user.click(screen.getByTestId('tasks-contexts-retry'));
+  expect(await screen.findByText('Дом')).toBeInTheDocument();
+  expect(screen.queryByTestId('tasks-contexts-error')).not.toBeInTheDocument();
+});
+
 test('tasks-status-filter — выбор статуса перезапрашивает список со статусом', async () => {
   renderList();
   await screen.findByText('Первая задача');
   fireEvent.change(screen.getByTestId('tasks-status-filter'), { target: { value: 'next' } });
   await waitFor(() => expect(mocks.listTasks).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'next', offset: 0 }), expect.anything()));
   expect(screen.getByRole('option', { name: 'Все статусы' }).value).toBe('');
+});
+
+test('tasks-inbox-notice — при активном фильтре новая задача не вставляется, показана заметка со ссылкой на /inbox', async () => {
+  const user = userEvent.setup();
+  renderList();
+  await screen.findByText('Первая задача');
+  fireEvent.change(screen.getByTestId('tasks-status-filter'), { target: { value: 'next' } });
+  await screen.findByText('Вторая задача');
+  await user.type(screen.getByTestId('tasks-quick-add-input'), 'Быстрая задача');
+  await user.click(screen.getByTestId('tasks-quick-add-submit'));
+
+  const notice = await screen.findByTestId('tasks-inbox-notice');
+  expect(notice).toHaveTextContent('Задача добавлена во входящие');
+  expect(screen.getByTestId('tasks-inbox-notice-link')).toHaveAttribute('href', '/inbox');
+  expect(screen.queryByText('Быстрая задача')).not.toBeInTheDocument(); // в отфильтрованный список не попала
+  expect(mocks.createTask).toHaveBeenCalledWith({ title: 'Быстрая задача' });
+  expect(screen.getByText('Всего: 2')).toBeInTheDocument();
+
+  // Сброс фильтра перезагружает список, заметка исчезает.
+  fireEvent.change(screen.getByTestId('tasks-status-filter'), { target: { value: '' } });
+  await screen.findByText('Первая задача');
+  expect(screen.queryByTestId('tasks-inbox-notice')).not.toBeInTheDocument();
+});
+
+test('tasks-inbox-notice — без фильтров заметки нет, задача вставляется в список', async () => {
+  const user = userEvent.setup();
+  renderList();
+  await screen.findByText('Первая задача');
+  await user.type(screen.getByTestId('tasks-quick-add-input'), 'Быстрая задача');
+  await user.click(screen.getByTestId('tasks-quick-add-submit'));
+  await waitFor(() => expect(screen.getByTestId('tasks-quick-add-input')).toHaveValue(''));
+  expect(screen.queryByTestId('tasks-inbox-notice')).not.toBeInTheDocument();
 });
 
 test('tasks-pager-next — «Вперёд» запрашивает следующую страницу (offset 20)', async () => {
@@ -169,11 +231,43 @@ test('tasks-pager-prev — «Назад» возвращает на предыд
   expect(screen.getByTestId('tasks-pager-next')).toBeEnabled();
 });
 
+test('после удаления последней задачи на странице происходит автоматический переход назад', async () => {
+  const user = userEvent.setup();
+  // Страница 2 содержит единственную задачу: её удаление опустошает страницу.
+  mocks.listTasks.mockReset().mockImplementation((params) => {
+    const firstPage = Array.from({ length: 20 }, (_, index) => ({
+      id: index + 1,
+      title: `Задача ${index + 1}`,
+      notes: '',
+      status: 'inbox',
+      dueDate: null,
+      contextId: null,
+    }));
+    return params.offset === 0
+      ? Promise.resolve({ items: firstPage, total: 21 })
+      : Promise.resolve({ items: [{ id: 21, title: 'Последняя на странице', notes: '', status: 'inbox', dueDate: null, contextId: null }], total: 21 });
+  });
+  renderList('/tasks', { user: { id: 1, email: 'admin@gtd.local', role: 'admin' } });
+  await screen.findByText('Задача 1');
+  await user.click(screen.getByTestId('tasks-pager-next'));
+  await screen.findByText('Последняя на странице');
+
+  await user.click(screen.getByTestId('task-item-delete'));
+  await user.click(await screen.findByTestId('confirm-ok'));
+
+  // Вызовы listTasks: страница 1 (offset 0), страница 2 (offset 20), автоматический откат (offset 0).
+  await waitFor(() => expect(mocks.listTasks).toHaveBeenCalledTimes(3));
+  expect(mocks.listTasks.mock.calls[2][0]).toEqual(expect.objectContaining({ offset: 0 }));
+  expect(await screen.findByText('Задача 1')).toBeInTheDocument(); // снова видна первая страница
+  expect(screen.getByText('Страница 1 из 2')).toBeInTheDocument();
+});
+
 test('tasks-empty-create — пустой список без фильтров предлагает создать задачу', async () => {
   const user = userEvent.setup();
   mocks.listTasks.mockReset().mockImplementation(listTasksPage({ items: [], total: 0 }));
   renderList();
   await screen.findByText('Задач пока нет');
+  expect(screen.getByText('Добавьте первую задачу в форме выше или создайте подробную задачу.')).toBeInTheDocument();
   const link = screen.getByTestId('tasks-empty-create');
   expect(link).toHaveAttribute('href', '/tasks/new');
   await user.click(link);
@@ -208,4 +302,26 @@ test('ошибка загрузки — сообщение и «Повторит
 test('имена контекстов подставляются в строки списка', async () => {
   renderList();
   expect(await screen.findByText('Дом')).toBeInTheDocument();
+});
+
+test('удаление из списка администратором требует подтверждения: «Отмена» не удаляет, «Подтвердить» удаляет', async () => {
+  const user = userEvent.setup();
+  renderList('/tasks', { user: { id: 1, email: 'admin@gtd.local', role: 'admin' } });
+  await screen.findByText('Первая задача');
+
+  await user.click(screen.getAllByTestId('task-item-delete')[0]);
+  const dialog = await screen.findByTestId('confirm-dialog');
+  expect(dialog).toHaveAttribute('role', 'dialog');
+  expect(dialog).toHaveAttribute('aria-modal', 'true');
+  expect(screen.getByTestId('confirm-cancel')).toHaveFocus();
+
+  await user.click(screen.getByTestId('confirm-cancel'));
+  expect(mocks.deleteTask).not.toHaveBeenCalled();
+  expect(screen.queryByTestId('confirm-dialog')).not.toBeInTheDocument();
+  expect(screen.getByText('Первая задача')).toBeInTheDocument();
+
+  await user.click(screen.getAllByTestId('task-item-delete')[0]);
+  await user.click(await screen.findByTestId('confirm-ok'));
+  await waitFor(() => expect(mocks.deleteTask).toHaveBeenCalledWith(1));
+  await waitFor(() => expect(screen.queryByText('Первая задача')).not.toBeInTheDocument());
 });

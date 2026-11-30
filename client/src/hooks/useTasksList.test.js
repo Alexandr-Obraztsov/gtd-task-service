@@ -160,6 +160,94 @@ describe('оптимистичные мутации (flags.optimistic включ
     });
     expect(result.current.mutationError).toBeNull();
   });
+
+  test('create возвращает true при успехе и false при ошибке', async () => {
+    const { result } = renderHook(() => useTasksList(QUERY));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.create('Новая');
+    });
+    expect(outcome).toBe(true);
+    mocks.createTask.mockRejectedValueOnce(new Error('сеть недоступна'));
+    await act(async () => {
+      outcome = await result.current.create('Ещё одна');
+    });
+    expect(outcome).toBe(false);
+  });
+
+  test('toggleDone: done -> previousStatus восстанавливает прежний статус из поля сервера', async () => {
+    const donePage = { items: [{ ...PAGE.items[0], status: 'done', previousStatus: 'next' }, PAGE.items[1]], total: 2 };
+    mocks.listTasks.mockReset().mockResolvedValue(donePage);
+    const { result } = renderHook(() => useTasksList(QUERY));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.toggleDone(1);
+    });
+    expect(result.current.items[0].status).toBe('next'); // оптимистичная смена на прежний статус
+    expect(mocks.patchTask).toHaveBeenCalledWith(1, { status: 'next' });
+    await waitFor(() => expect(result.current.items[0]).toMatchObject({ id: 1, status: 'next' }));
+  });
+
+  test('toggleDone: done без previousStatus возвращается в inbox', async () => {
+    const donePage = { items: [{ ...PAGE.items[0], status: 'done' }, PAGE.items[1]], total: 2 };
+    mocks.listTasks.mockReset().mockResolvedValue(donePage);
+    const { result } = renderHook(() => useTasksList(QUERY));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.toggleDone(1);
+    });
+    expect(mocks.patchTask).toHaveBeenCalledWith(1, { status: 'inbox' });
+    await waitFor(() => expect(result.current.items[0]).toMatchObject({ id: 1, status: 'inbox' }));
+  });
+});
+
+describe('создание при активных фильтрах', () => {
+  test('фильтр статуса (не inbox): задача не вставляется в список, показана заметка о входящих', async () => {
+    const { result } = renderHook(() => useTasksList({ ...QUERY, status: 'next' }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.create('Новая');
+    });
+    await waitFor(() => expect(result.current.inboxNotice).toBe('Задача добавлена во входящие'));
+    expect(result.current.items.map((task) => task.id)).toEqual([1, 2]); // в отфильтрованный список не попала
+    expect(result.current.total).toBe(2);
+    expect(mocks.createTask).toHaveBeenCalledWith({ title: 'Новая' }); // но на сервере создана
+  });
+
+  test('активный поиск: задача не вставляется в список, показана заметка о входящих', async () => {
+    const { result } = renderHook(() => useTasksList({ ...QUERY, q: 'вторая' }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.create('Новая');
+    });
+    await waitFor(() => expect(result.current.inboxNotice).toBe('Задача добавлена во входящие'));
+    expect(result.current.items.map((task) => task.id)).toEqual([1, 2]);
+    expect(mocks.createTask).toHaveBeenCalledWith({ title: 'Новая' });
+  });
+
+  test('фильтр inbox: задача вставляется как обычно, заметки нет', async () => {
+    const { result } = renderHook(() => useTasksList({ ...QUERY, status: 'inbox' }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.create('Новая');
+    });
+    await waitFor(() => expect(result.current.items[0].id).toBe(9));
+    expect(result.current.inboxNotice).toBeNull();
+    expect(result.current.total).toBe(3);
+  });
+
+  test('фильтр с ошибкой создания: mutationError, заметки нет', async () => {
+    mocks.createTask.mockRejectedValueOnce(new Error('сеть недоступна'));
+    const { result } = renderHook(() => useTasksList({ ...QUERY, status: 'next' }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.create('Новая');
+    });
+    await waitFor(() => expect(result.current.mutationError).not.toBeNull());
+    expect(result.current.inboxNotice).toBeNull();
+    expect(result.current.items.map((task) => task.id)).toEqual([1, 2]);
+  });
 });
 
 describe('неоптимистичный режим (?optimistic=0)', () => {

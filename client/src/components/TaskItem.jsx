@@ -1,11 +1,13 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ConfirmDialog } from './ConfirmDialog';
 import { flags } from '../perf/flags';
 import { countRender } from '../perf/stats';
 import { STATUS_LABELS, formatDate } from '../utils/format';
 
 function TaskItemView({ task, contextName, canDelete, onToggle, onRemove }) {
   countRender('TaskItem');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const done = task.status === 'done';
   return (
     <li className={`task-item${task.pending ? ' is-pending' : ''}${done ? ' is-done' : ''}`}>
@@ -13,6 +15,7 @@ function TaskItemView({ task, contextName, canDelete, onToggle, onRemove }) {
         type="checkbox"
         checked={done}
         disabled={task.pending}
+        aria-busy={task.pending ? true : undefined}
         onChange={() => onToggle(task.id)}
         aria-label={`Выполнено: ${task.title}`}
         data-testid="task-item-toggle"
@@ -29,7 +32,10 @@ function TaskItemView({ task, contextName, canDelete, onToggle, onRemove }) {
           <span className={`badge badge-${task.status}`}>{STATUS_LABELS[task.status]}</span>
           {contextName && <span className="context">{contextName}</span>}
           {task.dueDate && <span>срок: {formatDate(task.dueDate)}</span>}
-          {task.pending && <span>сохраняется…</span>}
+          {/* Живой регион смонтирован всегда: скринридер объявит появление текста во время запроса. */}
+          <span className="task-saving" aria-live="polite" data-testid="task-item-saving">
+            {task.pending ? 'сохраняется…' : ''}
+          </span>
         </div>
       </div>
       {canDelete && (
@@ -37,11 +43,22 @@ function TaskItemView({ task, contextName, canDelete, onToggle, onRemove }) {
           type="button"
           className="btn btn-danger btn-small"
           disabled={task.pending}
-          onClick={() => onRemove(task.id)}
+          onClick={() => setConfirmingDelete(true)}
           data-testid="task-item-delete"
         >
           Удалить
         </button>
+      )}
+      {confirmingDelete && (
+        <ConfirmDialog
+          title="Удалить задачу?"
+          message={`Задача «${task.title}» будет удалена безвозвратно.`}
+          onConfirm={() => {
+            setConfirmingDelete(false);
+            onRemove(task.id);
+          }}
+          onCancel={() => setConfirmingDelete(false)}
+        />
       )}
     </li>
   );

@@ -208,3 +208,72 @@ test('редактирование — ошибка загрузки показ�
   expect(await screen.findByRole('alert')).toHaveTextContent('Задача не найдена');
   expect(screen.queryByTestId('feedback-retry')).not.toBeInTheDocument();
 });
+
+test('task-form-contexts-retry — ошибка загрузки контекстов показывается, повтор загружает их заново', async () => {
+  const user = userEvent.setup();
+  mocks.listContexts.mockReset().mockRejectedValueOnce(new Error('сеть недоступна')).mockResolvedValue([{ id: 3, name: 'Дом' }]);
+  renderForm();
+  expect(await screen.findByTestId('task-form-contexts-error')).toHaveTextContent('Не удалось загрузить контексты.');
+  expect(screen.queryByRole('option', { name: 'Дом' })).not.toBeInTheDocument();
+
+  await user.click(screen.getByTestId('task-form-contexts-retry'));
+  expect(await screen.findByRole('option', { name: 'Дом' })).toBeInTheDocument();
+  expect(screen.queryByTestId('task-form-contexts-error')).not.toBeInTheDocument();
+});
+
+test('task-form-notes — maxLength 2000 и счётчик «N/2000»', async () => {
+  const user = userEvent.setup();
+  renderForm();
+  const notes = screen.getByTestId('task-form-notes');
+  expect(notes).toHaveAttribute('maxLength', '2000');
+  expect(screen.getByTestId('task-form-notes-counter')).toHaveTextContent('0/2000');
+  await user.type(notes, 'батон');
+  expect(screen.getByTestId('task-form-notes-counter')).toHaveTextContent('5/2000');
+});
+
+test('task-form-title — название длиной 200 символов проходит клиентскую валидацию', async () => {
+  const user = userEvent.setup();
+  renderForm();
+  await user.type(screen.getByTestId('task-form-title'), 'а'.repeat(200));
+  await user.click(screen.getByTestId('task-form-submit'));
+  expect(screen.queryByText('Не более 200 символов')).not.toBeInTheDocument(); // мёртвая проверка удалена
+  expect(mocks.createTask).toHaveBeenCalledTimes(1);
+});
+
+test('task-form-remind-at — напоминание позже срока даёт ошибку и не отправляет', async () => {
+  const user = userEvent.setup();
+  renderForm();
+  await fillTitle(user);
+  fireEvent.change(screen.getByTestId('task-form-due-date'), { target: { value: '2026-12-30T10:00' } });
+  fireEvent.change(screen.getByTestId('task-form-remind-at'), { target: { value: '2026-12-31T09:00' } });
+  await user.click(screen.getByTestId('task-form-submit'));
+  expect(screen.getByText('Напоминание должно быть раньше срока')).toBeInTheDocument();
+  expect(mocks.createTask).not.toHaveBeenCalled();
+});
+
+test('task-form-remind-at — напоминание, равное сроку, тоже отклоняется', async () => {
+  const user = userEvent.setup();
+  renderForm();
+  await fillTitle(user);
+  fireEvent.change(screen.getByTestId('task-form-due-date'), { target: { value: '2026-12-30T10:00' } });
+  fireEvent.change(screen.getByTestId('task-form-remind-at'), { target: { value: '2026-12-30T10:00' } });
+  await user.click(screen.getByTestId('task-form-submit'));
+  expect(screen.getByText('Напоминание должно быть раньше срока')).toBeInTheDocument();
+  expect(mocks.createTask).not.toHaveBeenCalled();
+});
+
+test('task-form-remind-at — напоминание раньше срока отправляется без ошибки', async () => {
+  const user = userEvent.setup();
+  renderForm();
+  await fillTitle(user);
+  fireEvent.change(screen.getByTestId('task-form-due-date'), { target: { value: '2026-12-31T10:00' } });
+  fireEvent.change(screen.getByTestId('task-form-remind-at'), { target: { value: '2026-12-30T09:00' } });
+  await user.click(screen.getByTestId('task-form-submit'));
+  expect(screen.queryByText('Напоминание должно быть раньше срока')).not.toBeInTheDocument();
+  expect(mocks.createTask).toHaveBeenCalledWith(
+    expect.objectContaining({
+      dueDate: new Date(2026, 11, 31, 10, 0).toISOString(),
+      remindAt: new Date(2026, 11, 30, 9, 0).toISOString(),
+    }),
+  );
+});

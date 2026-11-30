@@ -1,6 +1,7 @@
 import { Profiler, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listContexts } from '../api/contexts';
+import { isCancelled } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { EmptyState, ErrorMessage, Spinner } from '../components/Feedback';
 import { TaskItem } from '../components/TaskItem';
@@ -19,21 +20,36 @@ export default function TaskListPage() {
   const [page, setPage] = useState(0);
   const [draft, setDraft] = useState('');
   const [contexts, setContexts] = useState([]);
+  const [contextsFailed, setContextsFailed] = useState(false);
+  const [contextsKey, setContextsKey] = useState(0);
 
   // Debounce: запрос уходит, когда пользователь 400 мс не печатает, а не на каждый символ.
   const debouncedSearch = useDebouncedValue(searchInput.trim(), DEBOUNCE_MS);
   const q = flags.debounce ? debouncedSearch : searchInput.trim();
 
-  const { items, total, loading, error, mutationError, reload, create, remove, toggleDone, dismissMutationError } =
+  const { items, total, loading, error, mutationError, inboxNotice, reload, create, remove, toggleDone, dismissMutationError } =
     useTasksList({ q, status, limit: PAGE_SIZE, offset: page * PAGE_SIZE });
 
   useEffect(() => {
     const controller = new AbortController();
     listContexts(controller.signal)
-      .then(setContexts)
-      .catch(() => {}); // имена контекстов — украшение, список задач работает и без них
+      .then((list) => {
+        setContexts(list);
+        setContextsFailed(false);
+      })
+      .catch((loadError) => {
+        if (!isCancelled(loadError)) setContextsFailed(true); // список задач работает и без имён контекстов
+      });
     return () => controller.abort();
-  }, []);
+  }, [contextsKey]);
+
+  // После удаления последней задачи на текущей странице возвращаемся на предыдущую,
+  // чтобы вместо списка не остаться на пустой «Ничего не найдено».
+  useEffect(() => {
+    if (!loading && items.length === 0 && page > 0) {
+      setPage((current) => current - 1);
+    }
+  }, [loading, items.length, page]);
 
   const contextNames = useMemo(
     () => Object.fromEntries(contexts.map((context) => [context.id, context.name])),
@@ -41,12 +57,12 @@ export default function TaskListPage() {
   );
 
   const handleCreate = useCallback(
-    (event) => {
+    async (event) => {
       event.preventDefault();
       const title = draft.trim();
       if (!title) return;
-      setDraft('');
-      create(title);
+      const created = await create(title);
+      if (created) setDraft(''); // черновик пропадает только после успешного ответа
     },
     [create, draft],
   );
@@ -74,7 +90,7 @@ export default function TaskListPage() {
     body = filtered ? (
       <EmptyState title="Ничего не найдено" hint="Измените строку поиска или сбросьте фильтр статуса." />
     ) : (
-      <EmptyState title="Задач пока нет" hint="Добавьте первую задачу в форме выше или создайте подробную.">
+      <EmptyState title="Задач пока нет" hint="Добавьте первую задачу в форме выше или создайте подробную задачу.">
         <Link className="btn btn-primary" to="/tasks/new" data-testid="tasks-empty-create">
           Создать задачу
         </Link>
@@ -123,6 +139,24 @@ export default function TaskListPage() {
         </button>
       </form>
 
+      {inboxNotice && (
+        <div className="state state-info" role="status" data-testid="tasks-inbox-notice">
+          <span>Задача добавлена во входящие</span>{' '}
+          <Link to="/inbox" data-testid="tasks-inbox-notice-link">
+            Открыть входящие
+          </Link>
+        </div>
+      )}
+
+      {contextsFailed && (
+        <div className="state state-error" role="alert" data-testid="tasks-contexts-error">
+          <span>Не удалось загрузить контексты.</span>{' '}
+          <button type="button" className="btn btn-small" onClick={() => setContextsKey((key) => key + 1)} data-testid="tasks-contexts-retry">
+            Повторить
+          </button>
+        </div>
+      )}
+
       {mutationError && (
         <div className="state state-error" role="alert">
           <span>{mutationError.message}</span>
@@ -136,6 +170,7 @@ export default function TaskListPage() {
         <input
           type="search"
           value={searchInput}
+          maxLength={100}
           placeholder="Поиск по названию…"
           aria-label="Поиск по названию"
           onChange={handleSearch}

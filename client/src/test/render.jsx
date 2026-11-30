@@ -9,6 +9,7 @@ import { vi } from 'vitest';
 export const mockAuthValue = {
   status: 'authenticated',
   user: { id: 1, email: 'user@gtd.local', role: 'user' },
+  expired: false,
   login: vi.fn(),
   register: vi.fn(),
   logout: vi.fn(),
@@ -25,9 +26,10 @@ const DEFAULT_USER = { id: 1, email: 'user@gtd.local', role: 'user' };
  * Оборачивает ui в MemoryRouter (route — строка, объект location или их массив)
  * и подменяет AuthContext: компоненты видят status/user и моки login/register/logout.
  */
-export function renderWithProviders(ui, { user, status = 'authenticated', route = '/' } = {}) {
+export function renderWithProviders(ui, { user, status = 'authenticated', route = '/', expired = false } = {}) {
   mockAuthValue.status = status;
   mockAuthValue.user = user ?? (status === 'authenticated' ? DEFAULT_USER : null);
+  mockAuthValue.expired = expired; // сеанс, истёкший из-за неудачного refresh (дефект 19)
   mockAuthValue.login.mockReset();
   mockAuthValue.register.mockReset();
   mockAuthValue.logout.mockReset();

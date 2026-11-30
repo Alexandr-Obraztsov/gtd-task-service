@@ -58,9 +58,10 @@ test('ошибка — сообщение с ролью alert и кнопкой 
   expect(mockRemindersState.reload).toHaveBeenCalledTimes(1);
 });
 
-test('пустой список — «Нет просроченных напоминаний» с подсказкой', () => {
+test('пустой список — «Наступивших напоминаний нет» с подсказкой', () => {
   renderWithProviders(<HomePage />);
-  expect(screen.getByText('Нет просроченных напоминаний')).toBeInTheDocument();
+  expect(screen.getByText('Наступивших напоминаний нет')).toBeInTheDocument();
+  expect(screen.queryByText('Нет просроченных напоминаний')).not.toBeInTheDocument();
   expect(screen.getByText('Список обновляется раз в 30 секунд.')).toBeInTheDocument();
 });
 
