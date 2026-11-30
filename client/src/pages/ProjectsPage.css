@@ -1,0 +1,39 @@
+/* Стили страниц «Проекты» (T13): список, карточка, детали.
+   Общие классы (.btn, .badge, .card, .state…) берутся из styles.css. */
+
+.project-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+
+.project-card {
+  display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap;
+  padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+}
+.project-card.is-pending { opacity: 0.6; }
+.project-card-main { flex: 1; min-width: 240px; }
+.project-card-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.project-name { font-weight: 600; text-decoration: none; color: var(--text); overflow-wrap: anywhere; }
+.project-name:hover { color: var(--primary); }
+.project-description { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.project-meta {
+  display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+  margin-top: 8px; font-size: 0.82rem; color: var(--muted);
+}
+
+/* Прогресс «done/total» с тонкой полоской. */
+.project-progress { display: inline-flex; gap: 8px; align-items: center; }
+.project-progress-bar {
+  width: 90px; height: 6px; border-radius: 999px; background: #e9ecef; overflow: hidden;
+}
+.project-progress-fill { display: block; height: 100%; background: var(--ok); border-radius: 999px; }
+
+.project-actions, .project-head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Бейджи статусов проекта. */
+.badge-project-active { background: #d0ebff; color: #1864ab; }
+.badge-project-someday { background: #e5dbff; color: #5f3dc4; }
+.badge-project-done { background: #d3f9d8; color: #2b8a3e; }
+
+/* Список задач на странице проекта — строки в стиле task-item из styles.css. */
+.project-task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; transition: opacity 0.15s; }
+.project-task-list.is-refreshing { opacity: 0.55; }
+.project-task-list .task-item { flex-wrap: wrap; }
+.project-task-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
