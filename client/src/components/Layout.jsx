@@ -101,10 +101,18 @@ export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  // Мобильное меню закрывается при переходе; панель действий получает тень после прокрутки.
+  // Мобильное меню закрывается при переходе и по Escape; панель действий получает тень после прокрутки.
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();

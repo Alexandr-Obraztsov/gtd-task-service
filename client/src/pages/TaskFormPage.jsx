@@ -5,6 +5,7 @@ import { listProjects } from '../api/projects';
 import { fieldErrors, isCancelled, normalizeError } from '../api/errors';
 import { createTask, getTask, replaceTask } from '../api/tasks';
 import { ErrorMessage, Spinner } from '../components/Feedback';
+import { INBOX_UPDATED_EVENT } from '../hooks/useInbox';
 import { STATUS_LABELS, STATUS_VALUES, fromInputValue, toInputValue } from '../utils/format';
 
 // Поля формы — записываемые поля задачи из контракта C2 (contract.md): title, notes,
@@ -143,6 +144,7 @@ export default function TaskFormPage() {
     setSubmitError(null);
     try {
       const saved = isEdit ? await replaceTask(id, toPayload(form)) : await createTask(toPayload(form));
+      window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
       navigate('/tasks/' + saved.id);
     } catch (error) {
       const normalized = normalizeError(error);

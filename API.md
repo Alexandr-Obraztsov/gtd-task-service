@@ -375,9 +375,9 @@ GET /tasks?status=next&projectId=1
 
 `200`: обновлённая задача. Ошибки: 400, 401, 403, 404, 413, 415.
 
-### DELETE /tasks/:id — только admin
+### DELETE /tasks/:id — владелец, admin
 
-`204` или 400, 401, 403 `ADMIN_ONLY` (любая роль, кроме admin, включая владельца), 404.
+`204` или 400, 401, 403 `FOREIGN_RESOURCE` (чужая задача — в том числе для `moderator`), 404.
 
 ---
 

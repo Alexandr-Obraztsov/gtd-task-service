@@ -7,6 +7,7 @@ import { deleteTask, getTask } from '../api/tasks';
 import { useAuth } from '../auth/AuthContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage, Spinner } from '../components/Feedback';
+import { INBOX_UPDATED_EVENT } from '../hooks/useInbox';
 import { STATUS_LABELS, formatDate, formatDateTime } from '../utils/format';
 
 // Просрочено: срок уже прошёл, а задача не завершена.
@@ -49,6 +50,7 @@ export default function TaskDetailsPage() {
     setConfirmingDelete(false);
     try {
       await deleteTask(id);
+      window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
       navigate('/tasks');
     } catch (error) {
       setDeleteError(normalizeError(error));
@@ -128,7 +130,7 @@ export default function TaskDetailsPage() {
         <Link className="btn btn-primary" to={`/tasks/${task.id}/edit`} data-testid="task-details-edit">
           Редактировать
         </Link>
-        {user.role === 'admin' && (
+        {(user?.role === 'admin' || task.ownerId === user?.id) && (
           <button type="button" className="btn btn-danger" onClick={() => setConfirmingDelete(true)} data-testid="task-details-delete">
             Удалить
           </button>

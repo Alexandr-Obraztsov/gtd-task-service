@@ -47,7 +47,7 @@ test.describe('Аутентификация', () => {
     // Баннер ошибки внутри формы входа.
     const alert = page.getByTestId('error-message');
     await expect(alert).toBeVisible();
-    await expect(alert).toContainText('Не удалось');
+    await expect(alert).toContainText('Неверный email или пароль');
     await expect(page).toHaveURL(/\/login$/);
   });
 

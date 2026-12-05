@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { fieldErrors, normalizeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { Check, Lock, Mail } from 'lucide-react';
-import { ErrorMessage } from '../components/Feedback';
 
 const PASSWORD_ERROR = 'Пароль должен содержать 8–72 символа, букву, цифру и спецсимвол';
 
@@ -112,14 +111,20 @@ export default function RegisterPage() {
             {errors.password && <span className="field-error">{errors.password}</span>}
           </label>
           {loginFailed && (
-            <div className="state state-error" role="alert" data-testid="register-login-failed">
-              <p>Аккаунт создан, но войти не удалось. Войдите на странице входа.</p>
-              <Link to="/login" data-testid="register-login-failed-link">
-                Перейти на страницу входа
-              </Link>
+            <div className="alert alert-error auth-alert" role="alert" data-testid="register-login-failed">
+              <div>
+                <p>Аккаунт создан, но войти не удалось. Войдите на странице входа.</p>
+                <Link to="/login" data-testid="register-login-failed-link">
+                  Перейти на страницу входа
+                </Link>
+              </div>
             </div>
           )}
-          {!loginFailed && error && <ErrorMessage error={error} />}
+          {!loginFailed && error && (
+            <div className="alert alert-error auth-alert" role="alert" data-testid="error-message">
+              {error.message}
+            </div>
+          )}
           <button type="submit" className="btn btn-primary auth-submit" disabled={pending} data-testid="register-submit">
             {pending ? 'Создание…' : 'Создать аккаунт'}
           </button>

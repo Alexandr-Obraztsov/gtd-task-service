@@ -527,6 +527,10 @@ a.task-title:hover {
 .inbox-process input {
   width: auto;
 }
+.inbox-actions select {
+  max-width: 210px;
+  text-overflow: ellipsis;
+}
 .inbox-process input[type='text'],
 .inbox-process input:not([type]) {
   flex: 1;
@@ -576,7 +580,7 @@ a.task-title:hover {
   height: 36px;
   border-style: dashed;
   border-color: var(--ink);
-  background: transparent;
+  background-color: transparent;
   font-size: var(--fs-sm);
   font-weight: 500;
 }
@@ -590,7 +594,7 @@ a.task-title:hover {
 }
 .filters input:focus,
 .filters select:focus {
-  background: var(--paper);
+  background-color: var(--paper);
   border-style: solid;
   box-shadow: var(--sh-sm);
 }
@@ -962,7 +966,8 @@ a.stat:hover {
 .confirm-overlay {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 200;
+  margin-top: 0;
   display: flex;
   align-items: center;
   justify-content: center;

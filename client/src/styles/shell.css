@@ -486,6 +486,7 @@
 }
 .user-chip-text > .user-email {
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -510,6 +511,7 @@
 }
 .user-chip-text {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   justify-items: start;
 }

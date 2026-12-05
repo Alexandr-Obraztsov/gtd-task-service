@@ -3,8 +3,8 @@ const { Task, Project } = require('../models');
 const { TASK_STATUS } = require('../utils/taskStatus');
 const { pickDefined } = require('../utils/object');
 const { toPage } = require('../utils/pagination');
-const { ValidationError, ForbiddenError, NotFoundError } = require('../utils/errors');
-const { ROLES, hasRole } = require('../utils/roles');
+const { ValidationError, NotFoundError } = require('../utils/errors');
+const { ROLES } = require('../utils/roles');
 const {
   ACTIONS,
   PRIVILEGED_ROLE_BY_ACTION,
@@ -171,10 +171,7 @@ function replaceTask(actor, id, input) {
 }
 
 async function deleteTask(actor, id) {
-  if (!hasRole(actor.role, ROLES.ADMIN)) {
-    throw new ForbiddenError('Удалять задачи может только администратор', 'ADMIN_ONLY');
-  }
-  const task = await loadTask(actor, id, ACTIONS.DELETE);
+  const task = await loadAccessible(Task, id, actor, ACTIONS.DELETE, RESOURCE_TYPE);
   await task.destroy();
 }
 

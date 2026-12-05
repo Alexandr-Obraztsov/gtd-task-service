@@ -24,3 +24,5 @@ playwright-report/
 
 # служебные материалы оркестратора не входят в репозиторий
 .orchestrator/
+.codegraph/
+client/coverage/

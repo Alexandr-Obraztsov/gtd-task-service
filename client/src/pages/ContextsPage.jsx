@@ -140,6 +140,7 @@ export default function ContextsPage() {
     if (ok) {
       cancelRename();
       reloadMine();
+      reloadCatalog();
     }
   }
 
@@ -158,6 +159,7 @@ export default function ContextsPage() {
     if (ok) {
       setPendingDelete(null);
       reloadMine();
+      reloadCatalog();
     }
   }
 
@@ -169,14 +171,14 @@ export default function ContextsPage() {
     if (ok) {
       setAddNotice(`Контекст ${item.name} добавлен вам.`);
       reloadMine();
+      reloadCatalog();
     }
   }
 
   const myNames = new Set(mine.map((context) => context.name));
 
-  // Пометка «Ваш» в каталоге: по ownerId, когда сервер его отдаёт; иначе по имени
-  // (уникальный индекс ownerId + name делает совпадение надёжным для своих).
-  const isMine = (item) => (item.ownerId != null ? item.ownerId === user.id : myNames.has(item.name));
+  // Пометка «Ваш» в каталоге: по ownerId или по совпадению имени с уже добавленными.
+  const isMine = (item) => item.ownerId === user?.id || myNames.has(item.name);
 
   let mineBody;
   if (mineError) {

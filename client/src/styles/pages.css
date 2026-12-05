@@ -106,7 +106,7 @@
   color: var(--ink);
   pointer-events: none;
 }
-.auth-control input {
+.auth-control input:not([type='checkbox']):not([type='radio']) {
   height: 48px;
   padding-left: 44px;
   font-size: var(--fs-lg);
@@ -347,8 +347,10 @@
 .compo-chip {
   position: absolute;
   z-index: 2;
-  top: 52%;
-  left: -46px;
+  top: auto;
+  left: auto;
+  right: -18px;
+  bottom: -18px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -635,7 +637,7 @@
     max-width: 520px;
   }
   .compo-chip {
-    left: -8px;
+    right: -10px;
   }
   .features {
     grid-template-columns: 1fr;

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 /**
  * Модальное подтверждение разрушительного действия — вместо window.confirm.
@@ -26,7 +27,7 @@ export function ConfirmDialog({ title, message, confirmLabel = 'Подтверд
     };
   }, []);
 
-  return (
+  return createPortal(
     <div className="confirm-overlay" role="presentation">
       <div className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid="confirm-dialog">
         <h2 id={titleId}>{title}</h2>
@@ -40,6 +41,7 @@ export function ConfirmDialog({ title, message, confirmLabel = 'Подтверд
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -8,6 +8,7 @@ import { patchTask } from '../api/tasks';
 import { isCancelled, normalizeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { EmptyState, ErrorMessage, Spinner } from '../components/Feedback';
+import { INBOX_UPDATED_EVENT } from '../hooks/useInbox';
 import { STATUS_LABELS, formatDate } from '../utils/format';
 import './HomePage.css';
 
@@ -243,6 +244,7 @@ function TodayDashboard() {
     setBusyId(task.id);
     try {
       await patchTask(task.id, { status: 'done' });
+      window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
       setTodayTasks((tasks) => tasks.filter((item) => item.id !== task.id));
       // Счётчики GTD на той же панели: задача ушла из своего списка в «Готово».
       // Срезы overdue/dueSoon тоже обновляются — иначе эффект панели пересоберёт
@@ -362,11 +364,11 @@ export default function HomePage() {
               </span>
               <span className="compo-text">Утвердить тему курсового</span>
             </div>
+            <span className="compo-chip">
+              <i />
+              Напоминание · 19:00
+            </span>
           </div>
-          <span className="compo-chip">
-            <i />
-            Напоминание · 19:00
-          </span>
         </div>
       </div>
 

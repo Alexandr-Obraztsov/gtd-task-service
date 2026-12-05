@@ -20,7 +20,7 @@ const { ROLES } = require('../src/utils/roles');
 // GET /tasks/:id | 200 (владелец; moderator и admin читают чужую), 401, 403 FOREIGN_RESOURCE (чужая для user), 404, 400 (нечисловой id) | «владелец читает свою задачу», «moderator и admin читают чужую задачу», «GET: чужая задача для user даёт 403 FOREIGN_RESOURCE», «GET: несуществующая задача даёт 404», «GET: нечисловой id даёт 400», «GET /tasks/:id: без токена 401»
 // PUT /tasks/:id | 200 (полная замена: незаданные поля сбрасываются к значениям по умолчанию), 401, 403 FOREIGN_RESOURCE (чужая для user и moderator: изменение требует admin), 404, 400 (нет title, неизвестное поле, нечисловой id) | «PUT заменяет задачу и сбрасывает незаданные поля», «PUT /tasks/:id: без токена 401», «PUT: чужая задача для user даёт 403 FOREIGN_RESOURCE», «PUT: чужая задача для moderator даёт 403 FOREIGN_RESOURCE», «PUT: несуществующая задача даёт 404», «PUT: без обязательного title даёт 400», «PUT: неизвестное поле даёт 400», «PUT: нечисловой id даёт 400»
 // PATCH /tasks/:id | 200 (частичное обновление: остальные поля сохраняются), 401, 403 FOREIGN_RESOURCE (чужая для user и moderator), 404, 400 (пустое тело, неизвестное поле) | «PATCH меняет поля и сохраняет остальные», «PATCH /tasks/:id: без токена 401», «PATCH: чужая задача для user даёт 403 FOREIGN_RESOURCE», «PATCH: чужая задача для moderator даёт 403», «PATCH: несуществующая задача даёт 404», «PATCH: пустое тело даёт 400», «PATCH: неизвестное поле даёт 400»
-// DELETE /tasks/:id | 204 (admin: своя и чужая), 401, 403 ADMIN_ONLY (user и moderator — даже своя), 404, 400 (нечисловой id) | «DELETE: admin удаляет свою задачу», «DELETE: admin удаляет чужую задачу», «DELETE: владелец-user получает 403 ADMIN_ONLY», «DELETE: moderator получает 403 ADMIN_ONLY», «DELETE: несуществующая задача даёт 404», «DELETE: нечисловой id даёт 400», «DELETE /tasks/:id: без токена 401»
+// DELETE /tasks/:id | 204 (владелец и admin), 401, 403 FOREIGN_RESOURCE (чужая задача для user и moderator), 404, 400 (нечисловой id) | «DELETE: admin удаляет свою задачу», «DELETE: admin удаляет чужую задачу», «DELETE: владелец-user удаляет свою задачу», «DELETE: чужая задача для user даёт 403 FOREIGN_RESOURCE», «DELETE: чужая задача для moderator даёт 403 FOREIGN_RESOURCE», «DELETE: несуществующая задача даёт 404», «DELETE: нечисловой id даёт 400», «DELETE /tasks/:id: без токена 401»
 
 const app = createApp();
 
@@ -497,7 +497,7 @@ describe('PATCH /tasks/:id — частичное обновление', () => {
   });
 });
 
-describe('DELETE /tasks/:id — только admin', () => {
+describe('DELETE /tasks/:id — владелец и admin', () => {
   test('DELETE: admin удаляет свою задачу', async () => {
     const { user, token } = await login(ROLES.ADMIN);
     const task = await createTask(user.id);
@@ -519,25 +519,38 @@ describe('DELETE /tasks/:id — только admin', () => {
     expect(await Task.findByPk(task.id)).toBeNull();
   });
 
-  test('DELETE: владелец-user получает 403 ADMIN_ONLY', async () => {
+  test('DELETE: владелец-user удаляет свою задачу', async () => {
     const { user, token } = await login(ROLES.USER);
     const task = await createTask(user.id);
 
     const response = await request(app).delete(`/tasks/${task.id}`).set(authHeader(token));
 
-    expect(response.status).toBe(403);
-    expect(response.body.error.code).toBe('ADMIN_ONLY');
-    expect(await Task.findByPk(task.id)).not.toBeNull();
+    expect(response.status).toBe(204);
+    expect(await Task.findByPk(task.id)).toBeNull();
   });
 
-  test('DELETE: moderator получает 403 ADMIN_ONLY', async () => {
-    const { user, token } = await login(ROLES.MODERATOR);
-    const task = await createTask(user.id);
+  test('DELETE: чужая задача для user даёт 403 FOREIGN_RESOURCE', async () => {
+    const owner = await createUser(ROLES.USER);
+    const task = await createTask(owner.id);
+    const { token } = await login(ROLES.USER);
 
     const response = await request(app).delete(`/tasks/${task.id}`).set(authHeader(token));
 
     expect(response.status).toBe(403);
-    expect(response.body.error.code).toBe('ADMIN_ONLY');
+    expect(response.body.error.code).toBe('FOREIGN_RESOURCE');
+    expect(await Task.findByPk(task.id)).not.toBeNull();
+  });
+
+  test('DELETE: чужая задача для moderator даёт 403 FOREIGN_RESOURCE', async () => {
+    const owner = await createUser(ROLES.USER);
+    const task = await createTask(owner.id);
+    const { token } = await login(ROLES.MODERATOR);
+
+    const response = await request(app).delete(`/tasks/${task.id}`).set(authHeader(token));
+
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe('FOREIGN_RESOURCE');
+    expect(await Task.findByPk(task.id)).not.toBeNull();
   });
 
   test('DELETE: несуществующая задача даёт 404', async () => {

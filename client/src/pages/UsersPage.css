@@ -1,10 +1,16 @@
 /* Страница «Пользователи» — стили только этой страницы. */
+.users-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  background: var(--paper);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--sh);
+}
+
 .users-table {
   width: 100%;
   border-collapse: collapse;
   background: var(--paper);
-  border: var(--bw) solid var(--ink);
-  box-shadow: var(--sh);
 }
 
 .users-table th,
@@ -28,7 +34,12 @@
 .users-table tbody tr:last-child td { border-bottom: none; }
 .users-table tbody tr:hover td { background: var(--yellow-soft); }
 
-.users-email { font-weight: 600; overflow-wrap: anywhere; }
+.users-email {
+  font-weight: 600;
+  min-width: 220px;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
 
 .users-actions { display: flex; flex-direction: column; gap: 10px; }
 .users-role-change { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

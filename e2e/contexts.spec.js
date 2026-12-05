@@ -137,10 +137,9 @@ test.describe('Контексты', () => {
     await expect(page.getByTestId('contexts-add-notice')).toBeVisible();
     await expect(page.getByTestId('contexts-add-notice')).toContainText(shared.name);
     await expect(myContextName(page, shared.name)).toBeVisible();
-    // Копия — отдельная запись другого владельца: в каталоге у чужой строки
-    // остаётся кнопка добавления, а не пометка «Ваш».
-    await expect(publicContextItem(page, shared.name).getByTestId('contexts-public-mine')).toHaveCount(0);
-    await expect(publicContextItem(page, shared.name).getByTestId('contexts-public-add')).toBeEnabled();
+    // Добавленный к себе контекст сразу помечается как «Ваш», кнопка добавления пропадает.
+    await expect(publicContextItem(page, shared.name).getByTestId('contexts-public-mine')).toBeVisible();
+    await expect(publicContextItem(page, shared.name).getByTestId('contexts-public-add')).toHaveCount(0);
   });
 
   test('повтор имени контекста показывает понятную ошибку', async ({ page, request }) => {

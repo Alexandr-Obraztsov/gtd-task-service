@@ -217,17 +217,24 @@ test('contexts-public-list — «Ваш» у своего контекста, «
   expect(within(items[1]).getByTestId('contexts-public-add')).toHaveTextContent('Добавить себе');
 });
 
-// Пометка «Ваш» по ownerId, когда сервер его отдаёт: чужой контекст с совпавшим
-// именем не помечается «Ваш», и кнопка «Добавить себе» у него остаётся.
-test('contexts-public-list — «Ваш» по ownerId, чужой с тем же именем — «Добавить себе»', async () => {
-  contextsApi.listPublicContexts.mockResolvedValue(CATALOG_WITH_OWNER);
+// Пометка «Ваш» в каталоге: по ownerId или по совпадению имени с уже добавленными.
+// В CATALOG_WITH_OWNER у @дом ownerId=1 (мой), а @офис с ownerId=99 совпадает по имени с MINE —
+// оба помечаются «Ваш», а чужой с новым именем остаётся с кнопкой «Добавить себе».
+test('contexts-public-list — «Ваш» по ownerId или совпадению имени, чужой с новым именем — «Добавить себе»', async () => {
+  contextsApi.listPublicContexts.mockResolvedValue([
+    ...CATALOG_WITH_OWNER,
+    { id: 12, name: '@вокзал', ownerId: 99, createdAt: '2026-01-04T10:00:00.000Z' },
+  ]);
   renderContextsPage();
   const items = await screen.findAllByTestId('contexts-public-item');
-  expect(items).toHaveLength(2);
+  expect(items).toHaveLength(3);
   const mine = within(items[0]); // @дом, ownerId совпал с текущим пользователем
   expect(mine.getByTestId('contexts-public-mine')).toHaveTextContent('Ваш');
   expect(mine.queryByTestId('contexts-public-add')).not.toBeInTheDocument();
-  const foreign = within(items[1]); // @офис, ownerId 99 — имя совпадает, владелец нет
+  const sameName = within(items[1]); // @офис, уже есть в моих контекстах по имени
+  expect(sameName.getByTestId('contexts-public-mine')).toHaveTextContent('Ваш');
+  expect(sameName.queryByTestId('contexts-public-add')).not.toBeInTheDocument();
+  const foreign = within(items[2]); // @вокзал, чужой и ещё не добавлен
   expect(foreign.queryByTestId('contexts-public-mine')).not.toBeInTheDocument();
   expect(foreign.getByTestId('contexts-public-add')).toHaveTextContent('Добавить себе');
 });
@@ -240,7 +247,7 @@ test('contexts-public-add — «Добавить себе» создаёт ко�
   await waitFor(() => expect(contextsApi.createContext).toHaveBeenCalledWith({ name: '@кафе' }));
   expect(await screen.findByTestId('contexts-add-notice')).toHaveTextContent('Контекст @кафе добавлен вам.');
   expect(contextsApi.listContexts).toHaveBeenCalledTimes(2); // «Ваш» появляется после перезагрузки
-  expect(contextsApi.listPublicContexts).toHaveBeenCalledTimes(1);
+  expect(contextsApi.listPublicContexts).toHaveBeenCalledTimes(2);
 });
 
 // Замечание 5в ревью: копия из публичного каталога будет частной, даже если

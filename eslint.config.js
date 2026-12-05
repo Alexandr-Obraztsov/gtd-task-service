@@ -3,7 +3,18 @@ const globals = require('globals');
 
 module.exports = [
   {
-    ignores: ['node_modules/**', 'logs/**', 'coverage/**', 'client/**', 'reports/**', 'postman/**'],
+    ignores: [
+      'node_modules/**',
+      'logs/**',
+      'coverage/**',
+      'client/**',
+      'client/coverage/**',
+      'client/dist-*/**',
+      'reports/**',
+      'postman/**',
+      'playwright-report/**',
+      'test-results/**',
+    ],
   },
   js.configs.recommended,
   {

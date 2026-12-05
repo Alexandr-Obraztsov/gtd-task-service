@@ -3,7 +3,6 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Check, Lock, Mail } from 'lucide-react';
 import { fieldErrors, normalizeError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
-import { ErrorMessage } from '../components/Feedback';
 
 export default function LoginPage() {
   const { status, login } = useAuth();
@@ -48,7 +47,7 @@ export default function LoginPage() {
         <p className="auth-sub">С возвращением! Продолжим наводить порядок в делах.</p>
         <div className="auth-form">
           {sessionExpired && (
-            <div className="state state-error" role="alert" data-testid="login-session-expired">
+            <div className="alert alert-error auth-alert" role="alert" data-testid="login-session-expired">
               Сессия истекла. Войдите снова.
             </div>
           )}
@@ -82,7 +81,11 @@ export default function LoginPage() {
             </span>
             {errors.password && <span className="field-error">{errors.password}</span>}
           </label>
-          {error && <ErrorMessage error={error} />}
+          {error && (
+            <div className="alert alert-error auth-alert" role="alert" data-testid="error-message">
+              {error.message}
+            </div>
+          )}
           <button type="submit" className="btn btn-primary auth-submit" disabled={pending} data-testid="login-submit">
             {pending ? 'Вход…' : 'Войти'}
           </button>

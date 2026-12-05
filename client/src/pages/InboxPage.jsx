@@ -216,7 +216,6 @@ export default function InboxPage() {
     }
   }, [loading, items.length, page]);
 
-  const canDelete = user.role === 'admin';
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const contextNames = Object.fromEntries(contexts.map((context) => [context.id, context.name]));
   const projectNames = Object.fromEntries(projects.map((project) => [project.id, project.name]));
@@ -245,7 +244,7 @@ export default function InboxPage() {
             projectNames={projectNames}
             contexts={contexts}
             projects={projects}
-            canDelete={canDelete}
+            canDelete={user?.role === 'admin' || task.ownerId === user?.id}
             onProcess={process}
             onDelete={remove}
           />

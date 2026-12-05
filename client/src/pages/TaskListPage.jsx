@@ -123,7 +123,6 @@ export default function TaskListPage() {
     [create, draft],
   );
 
-  const canDelete = user.role === 'admin';
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const filtered = Boolean(q || status || contextId || projectId);
 
@@ -159,7 +158,7 @@ export default function TaskListPage() {
               task={task}
               contextName={contextNames[task.contextId]}
               projectName={projectNames[task.projectId]}
-              canDelete={canDelete}
+              canDelete={user?.role === 'admin' || task.ownerId === user?.id}
               onToggle={toggleDone}
               onRemove={remove}
             />

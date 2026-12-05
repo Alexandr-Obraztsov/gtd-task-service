@@ -5,6 +5,7 @@ import { isCancelled, normalizeError } from '../api/errors';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import PreferencesForm from '../components/PreferencesForm';
 import { EmptyState, ErrorMessage, Spinner } from '../components/Feedback';
+import { NOTIFICATIONS_UPDATED_EVENT } from '../hooks/useNotifications';
 import { formatDate } from '../utils/format';
 import './NotificationsPage.css';
 
@@ -70,6 +71,7 @@ export default function NotificationsPage() {
     setBusyId(notification.id);
     try {
       const updated = await markRead(notification.id);
+      window.dispatchEvent(new CustomEvent(NOTIFICATIONS_UPDATED_EVENT));
       setState((current) => ({
         ...current,
         // В фильтре «Непрочитанные» прочитанное уходит из списка, в «Все» — обновляется на месте.
@@ -90,6 +92,7 @@ export default function NotificationsPage() {
     setActionError(null);
     try {
       await markAllRead();
+      window.dispatchEvent(new CustomEvent(NOTIFICATIONS_UPDATED_EVENT));
       reload();
     } catch (error) {
       setActionError(normalizeError(error).message);
@@ -100,6 +103,7 @@ export default function NotificationsPage() {
     setActionError(null);
     try {
       await deleteNotification(notification.id);
+      window.dispatchEvent(new CustomEvent(NOTIFICATIONS_UPDATED_EVENT));
       setState((current) => ({
         ...current,
         items: current.items.filter((item) => item.id !== notification.id),

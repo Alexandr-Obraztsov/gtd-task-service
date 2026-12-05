@@ -157,31 +157,33 @@ export default function UsersPage() {
     );
   } else {
     body = (
-      <table className="users-table" data-testid="users-list">
-        <thead>
-          <tr>
-            <th scope="col">E-mail</th>
-            <th scope="col">Роль</th>
-            <th scope="col">Дата регистрации</th>
-            {canManage && <th scope="col">Действия</th>}
-          </tr>
-        </thead>
-        <tbody aria-busy={loading}>
-          {page.items.map((row) => (
-            <UserRow
-              key={row.id}
-              row={row}
-              currentUserId={user.id}
-              canManage={canManage}
-              busy={loading}
-              onSuccess={setSuccess}
-              onError={handleMutationError}
-              onChanged={reload}
-              onRequestDelete={setDeleteTarget}
-            />
-          ))}
-        </tbody>
-      </table>
+      <div className="users-table-wrap">
+        <table className="users-table" data-testid="users-list">
+          <thead>
+            <tr>
+              <th scope="col">E-mail</th>
+              <th scope="col">Роль</th>
+              <th scope="col">Дата регистрации</th>
+              {canManage && <th scope="col">Действия</th>}
+            </tr>
+          </thead>
+          <tbody aria-busy={loading}>
+            {page.items.map((row) => (
+              <UserRow
+                key={row.id}
+                row={row}
+                currentUserId={user.id}
+                canManage={canManage}
+                busy={loading}
+                onSuccess={setSuccess}
+                onError={handleMutationError}
+                onChanged={reload}
+                onRequestDelete={setDeleteTarget}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
     );
   }
 

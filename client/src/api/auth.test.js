@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 test('updatePreferences отправляет PATCH /auth/me с { emailNotifications } и возвращает пользователя', async () => {
-  mocks.http.patch.mockResolvedValueOnce({ data: USER });
+  mocks.http.patch.mockResolvedValueOnce({ data: { user: USER } });
   const user = await updatePreferences({ emailNotifications: false });
   expect(user).toEqual(USER);
   expect(mocks.http.patch).toHaveBeenCalledTimes(1);
@@ -26,7 +26,7 @@ test('updatePreferences отправляет PATCH /auth/me с { emailNotificati
 });
 
 test('updatePreferences отправляет true при включённой подписке', async () => {
-  mocks.http.patch.mockResolvedValueOnce({ data: { ...USER, emailNotifications: true } });
+  mocks.http.patch.mockResolvedValueOnce({ data: { user: { ...USER, emailNotifications: true } } });
   await updatePreferences({ emailNotifications: true });
   expect(mocks.http.patch).toHaveBeenCalledWith('/auth/me', { emailNotifications: true });
 });

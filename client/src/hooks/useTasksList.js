@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import * as tasksApi from '../api/tasks';
 import { isCancelled, normalizeError } from '../api/errors';
 import { flags } from '../perf/flags';
+import { INBOX_UPDATED_EVENT } from './useInbox';
 
 const initialState = { items: [], total: 0, loading: true, error: null, mutationError: null, inboxNotice: null };
 
@@ -77,6 +78,7 @@ export function useTasksList({ q, status, contextId, projectId, limit, offset })
           const saved = await tasksApi.createTask(payload);
           if (filtered) notifyInbox();
           else dispatch({ type: 'add', task: saved });
+          window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
           return true;
         } catch (error) {
           fail(error);
@@ -87,6 +89,7 @@ export function useTasksList({ q, status, contextId, projectId, limit, offset })
         try {
           await tasksApi.createTask(payload);
           notifyInbox();
+          window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
           return true;
         } catch (error) {
           fail(error);
@@ -99,6 +102,7 @@ export function useTasksList({ q, status, contextId, projectId, limit, offset })
       dispatch({ type: 'add', task: draft });
       try {
         dispatch({ type: 'replace', id, task: await tasksApi.createTask(payload) });
+        window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
         return true;
       } catch (error) {
         dispatch({ type: 'remove', id });
@@ -118,6 +122,7 @@ export function useTasksList({ q, status, contextId, projectId, limit, offset })
       try {
         await tasksApi.deleteTask(id);
         if (!flags.optimistic) dispatch({ type: 'remove', id });
+        window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
       } catch (error) {
         if (flags.optimistic) dispatch({ type: 'restore', index, task });
         fail(error);
@@ -137,6 +142,7 @@ export function useTasksList({ q, status, contextId, projectId, limit, offset })
       try {
         const saved = await tasksApi.patchTask(id, { status: nextStatus });
         dispatch({ type: 'replace', id, task: saved });
+        window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
       } catch (error) {
         if (flags.optimistic) dispatch({ type: 'replace', id, task });
         fail(error);

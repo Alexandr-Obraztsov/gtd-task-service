@@ -29,5 +29,5 @@ export async function restoreSession() {
 // Обновление настроек пользователя (сейчас — подписка на письма о напоминаниях).
 export async function updatePreferences({ emailNotifications }) {
   const { data } = await http.patch('/auth/me', { emailNotifications });
-  return data;
+  return data.user;
 }
