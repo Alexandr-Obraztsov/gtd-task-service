@@ -18,7 +18,7 @@
 
 Целью контрольной работы является интеграция клиентского приложения на
 \en{React} с серверной частью на \en{Node.js}/\en{Express}, оптимизация
-производительности клиента и подготовка развёртывания в облаке. Предметная
+производительности клиента и развёртывание приложения в облаке. Предметная
 область --- сервис планирования задач по методу \en{GTD} (\en{Getting Things
 Done}) с контекстами и напоминаниями (вариант~27). Серверная часть
 (\en{REST API} с \en{JWT}, \en{PostgreSQL}, ролями \en{user}, \en{moderator},
@@ -28,13 +28,13 @@ Done}) с контекстами и напоминаниями (вариант~2
 
 \section{Ссылка на приложение}
 
-Развёрнутое приложение: фронтенд --- [будет заполнено после развёртывания],
-бэкенд --- [будет заполнено после развёртывания]. Исходный код размещён в
+Развёрнутое приложение: фронтенд (\en{Vercel}) ---
+\en{https://client-phi-jade-35.vercel.app}, бэкенд (\en{Render}) ---
+\en{https://gtd-task-service.onrender.com}. Исходный код размещён в
 репозитории
 \en{https://github.com/\allowbreak{}Alexandr-Obraztsov/\allowbreak{}gtd-task-service},
 ветка \en{kr22}. Конфигурации развёртывания (\en{render.yaml},
-\en{client/vercel.json}) подготовлены и описаны в
-подразделе~\ref{sub:deploy}.
+\en{client/vercel.json}) описаны в подразделе~\ref{sub:deploy}.
 
 \section{Ход работы}
 
@@ -51,16 +51,19 @@ Done}) с контекстами и напоминаниями (вариант~2
 Базовый адрес берётся из переменной окружения \en{VITE\_API\_URL}, которую
 \en{Vite} подставляет при сборке.
 
-Маршруты клиента: главная (\en{/}), вход и регистрация (\en{/login},
-\en{/register}), список задач (\en{/tasks}), форма создания
-(\en{/tasks/new}), страница задачи (\en{/tasks/:id}) и форма редактирования
-(\en{/tasks/:id/edit}). Маршруты задач обёрнуты в компонент
-\en{ProtectedRoute}, который отправляет неавторизованного пользователя на
-страницу входа.
+Основные маршруты клиента (\en{client/src/App.jsx}): главная панель
+<<Сегодня>> (\en{/}), вход и регистрация (\en{/login}, \en{/register}),
+список задач (\en{/tasks}), форма создания (\en{/tasks/new}), страница
+задачи (\en{/tasks/:id}) и форма редактирования (\en{/tasks/:id/edit}),
+а также дополнительные разделы \en{GTD} (входящие \en{/inbox}, контексты
+\en{/contexts}, проекты \en{/projects}, уведомления \en{/notifications},
+обзор недели \en{/review} и управление пользователями \en{/users}).
+Защищённые маршруты обёрнуты в компонент \en{ProtectedRoute}, который
+отправляет неавторизованного пользователя на страницу входа.
 
 \subsection{Сервис \en{axios}, токены и обновление сессии}
 
-\en{Access}"=токен хранится только в памяти модуля, а не в
+\en{Access}-токен хранится только в памяти модуля, а не в
 \en{localStorage}, поэтому скрипт, прочитавший хранилище, токен не получит:
 
 \begin{stplisting}
@@ -71,7 +74,7 @@ export function setAccessToken(token) { accessToken = token; }
 export function clearAccessToken() { accessToken = null; }
 \end{stplisting}
 
-\en{Refresh}"=токен сервер кладёт в \en{httpOnly cookie}, клиент его не
+\en{Refresh}-токен сервер кладёт в \en{httpOnly cookie}, клиент его не
 видит; чтобы браузер отправлял \en{cookie} на другой источник, экземпляр
 \en{axios} создаётся с \en{withCredentials}. Перехватчики добавляют заголовок
 \en{Authorization} и при ответе \en{401 TOKEN\_EXPIRED} один раз обновляют
@@ -129,15 +132,17 @@ http.interceptors.response.use(
 
 Запрос обновления общий для всех одновременных вызовов
 (\en{refreshPromise}). Это принципиально: сервер считает повторное
-предъявление отозванного \en{refresh}"=токена кражей и отзывает все сессии, а
+предъявление отозванного \en{refresh}-токена кражей и отзывает все сессии, а
 \en{React StrictMode} в режиме разработки запускает эффект дважды. После
 перезагрузки страницы провайдер аутентификации вызывает тот же
-\en{refreshSession}, получает новый \en{access}"=токен по \en{cookie} и
+\en{refreshSession}, получает новый \en{access}-токен по \en{cookie} и
 пользователь остаётся в системе:
 
 \begin{stplisting}
 useEffect(() => {
-  setSessionExpiredHandler(() => dispatch({ type: 'anonymous' }));
+  setSessionExpiredHandler(
+    () => dispatch({ type: 'anonymous', expired: true }),
+  );
   authApi
     .restoreSession()
     .then((user) => dispatch({ type: 'authenticated', user }))
@@ -161,7 +166,10 @@ useEffect(() => {
   const controller = new AbortController();
   dispatch({ type: 'load' });
   tasksApi
-    .listTasks({ q, status, limit, offset }, controller.signal)
+    .listTasks(
+      { q, status, contextId, projectId, limit, offset },
+      controller.signal,
+    )
     .then((page) => dispatch({ type: 'loaded', page }))
     .catch((error) => {
       if (!isCancelled(error)) {
@@ -169,7 +177,7 @@ useEffect(() => {
       }
     });
   return () => controller.abort();
-}, [q, status, limit, offset, reloadKey]);
+}, [q, status, contextId, projectId, limit, offset, reloadKey]);
 \end{stplisting}
 
 Три состояния отображаются явно, в порядке приоритета: ошибка с кнопкой
@@ -212,11 +220,12 @@ if (error) {
 
 \subsection{Страница задачи и форма}
 
-Страница задачи параллельно запрашивает задачу и список контекстов
-(\en{Promise.all}), чтобы показать имя контекста, а ошибка \en{404}
-отображается без кнопки повтора. Кнопка удаления видна только роли
-\en{admin}, как требует серверная политика. Страница представлена на
-рисунке~\ref{fig:ui-details}.
+Страница задачи (\en{client/src/pages/TaskDetailsPage.jsx})
+параллельно запрашивает задачу, список контекстов и проекты
+(\en{Promise.all}), чтобы показать имена контекста и проекта, а ошибка
+\en{404} или \en{403} отображается без кнопки повтора. Кнопка удаления
+доступна владельцу задачи и роли \en{admin} (политика доступа дублируется
+на сервере). Страница представлена на рисунке~\ref{fig:ui-details}.
 
 \stpimage[150mm]{img/uiDetails.png}{Страница задачи}{fig:ui-details}
 
@@ -229,11 +238,15 @@ if (error) {
 function validate(form) {
   const errors = {};
   if (!form.title.trim()) errors.title = 'Введите название задачи';
-  if (form.title.length > 200) {
-    errors.title = 'Не более 200 символов';
+  if (form.notes.length > 2000) {
+    errors.notes = 'Не более 2000 символов';
   }
   if (form.status === 'scheduled' && !form.dueDate) {
     errors.dueDate = 'Для статуса «Запланировано» нужен срок';
+  }
+  if (form.remindAt && form.dueDate
+      && new Date(form.remindAt) >= new Date(form.dueDate)) {
+    errors.remindAt = 'Напоминание должно быть раньше срока';
   }
   return errors;
 }
@@ -244,10 +257,12 @@ async function handleSubmit(event) {
   setErrors(found);
   if (Object.keys(found).length > 0) return;
   setSaving(true);
+  setSubmitError(null);
   try {
     const saved = isEdit
       ? await replaceTask(id, toPayload(form))
       : await createTask(toPayload(form));
+    window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
     navigate('/tasks/' + saved.id);
   } catch (error) {
     const normalized = normalizeError(error);
@@ -259,8 +274,8 @@ async function handleSubmit(event) {
 \end{stplisting}
 
 Форма редактирования показана на рисунке~\ref{fig:ui-edit}, ошибка
-проверки (статус <<Запланировано>> без срока) --- на
-рисунке~\ref{fig:ui-forminvalid}, главная страница с напоминаниями ---
+проверки (пустое название и статус <<Запланировано>> без срока) --- на
+рисунке~\ref{fig:ui-forminvalid}, главная страница (панель <<Сегодня>>) ---
 на рисунке~\ref{fig:ui-home}, ответ сервера на неверный пароль --- на
 рисунке~\ref{fig:ui-loginerror}. Скриншоты сняты с работающего
 приложения (\en{vite dev}, \en{API} и \en{PostgreSQL} на локальной машине)
@@ -270,7 +285,7 @@ async function handleSubmit(event) {
 
 \stpimage[150mm]{img/uiFormInvalid.png}{Ошибка проверки формы}{fig:ui-forminvalid}
 
-\stpimage[150mm]{img/uiHome.png}{Главная страница с напоминаниями}{fig:ui-home}
+\stpimage[150mm]{img/uiHome.png}{Главная страница (панель «Сегодня»)}{fig:ui-home}
 
 \stpimage[150mm]{img/uiLoginError.png}{Вход с неверным паролем}{fig:ui-loginerror}
 
@@ -296,7 +311,9 @@ export function useDebouncedValue(value, delay) {
 }
 
 const debouncedSearch = useDebouncedValue(searchInput.trim(), 400);
-const q = flags.debounce ? debouncedSearch : searchInput.trim();
+const effectiveQ = flags.debounce
+  ? debouncedSearch
+  : searchInput.trim();
 \end{stplisting}
 
 Поиск выполняет сервер: в \en{GET /tasks} добавлен параметр \en{q} (подстрока
@@ -324,8 +341,8 @@ const TaskFormPage = lazy(() => import('./pages/TaskFormPage'));
 быстрого добавления перерисовывает все 20 строк:
 
 \begin{stplisting}
-function TaskItemView({ task, contextName, canDelete,
-                        onToggle, onRemove }) {
+function TaskItemView({ task, contextName, projectName,
+                        canDelete, onToggle, onRemove }) {
   countRender('TaskItem');
   ...
 }
@@ -335,43 +352,50 @@ export const TaskItem =
 \end{stplisting}
 
 \textbf{Оптимистичное обновление} создания, удаления и отметки <<готово>>
-(фрагмент хука \en{useTasksList}). Новая задача появляется в списке сразу
-с пометкой <<сохраняется>>, при ошибке сервера изменение откатывается и
-показывается сообщение:
+(фрагмент хука \en{client/src/hooks/useTasksList.js}). Новая задача
+появляется в списке сразу с пометкой <<сохраняется>>, при ошибке сервера
+изменение откатывается и показывается сообщение:
 
 \begin{stplisting}
 const create = useCallback(async (title) => {
+  ...
   tempId.current += 1;
   const id = 'tmp-' + tempId.current;
   const draft = { id, title, notes: '', status: 'inbox',
     dueDate: null, contextId: null, pending: true };
   dispatch({ type: 'add', task: draft });
   try {
-    const saved = await tasksApi.createTask({ title });
+    const saved = await tasksApi.createTask(payload);
     dispatch({ type: 'replace', id, task: saved });
+    return true;
   } catch (error) {
     dispatch({ type: 'remove', id });
     fail(error);
+    return false;
   }
-}, [fail]);
+}, [fail, q, status, contextId, projectId]);
 
 const remove = useCallback(async (id) => {
   const index = itemsRef.current.findIndex((t) => t.id === id);
   const task = itemsRef.current[index];
-  dispatch({ type: 'remove', id });
+  if (!task) return;
+  if (flags.optimistic) dispatch({ type: 'remove', id });
   try {
     await tasksApi.deleteTask(id);
+    if (!flags.optimistic) dispatch({ type: 'remove', id });
   } catch (error) {
-    dispatch({ type: 'restore', index, task });
+    if (flags.optimistic) {
+      dispatch({ type: 'restore', index, task });
+    }
     fail(error);
   }
 }, [fail]);
 \end{stplisting}
 
-\textbf{Опрос напоминаний.} На главной странице хук
-\en{useDueReminders} раз в 30~с запрашивает \en{GET /tasks/reminders/due},
-пропускает опрос в скрытой вкладке и при уходе со страницы очищает таймер
-и отменяет запрос.
+\textbf{Опрос уведомлений.} В шапке приложения (\en{NotificationCenter})
+хук \en{useNotifications} (\en{client/src/hooks/useNotifications.js}) раз в
+30~с запрашивает \en{GET /notifications/unread-count}, пропускает опрос в
+скрытой вкладке и при размонтировании очищает таймер и отменяет запрос.
 
 \subsection{Измерения оптимизаций}
 
@@ -402,7 +426,7 @@ const remove = useCallback(async (id) => {
 
 \stpimage[110mm]{img/chartDebounce.png}{Число запросов поиска до и после \en{debounce} (по данным \en{debounce.json})}{fig:chart-debounce}
 
-\textbf{\en{React.memo}.} Измерение выполнено на \en{profiling}"=сборке
+\textbf{\en{React.memo}.} Измерение выполнено на \en{profiling}-сборке
 (\en{vite build --mode profiling}, \en{react-dom/profiling}), так как в
 обычной сборке \en{Profiler} не работает. Число рендеров считает счётчик
 в теле компонента, время --- сумма \en{actualDuration} из \en{React Profiler API}
@@ -410,19 +434,19 @@ const remove = useCallback(async (id) => {
 При вводе в поле быстрого добавления перерисовывается только родитель
 (меняется строка ввода), и с \en{memo} ни одна из 20 строк не
 перерисовывается. При вводе в поиск остаются 20 рендеров --- это
-отображение полученных результатов. Начальная загрузка даёт 40 и 37
-рендеров, потому что после получения списка приходят имена контекстов и
-строки с контекстом получают новое свойство; на эти рендеры \en{memo} не
-влияет. Ненулевое число коммитов с \en{memo} объясняется тем, что сам
-родитель и обёртка \en{Profiler} перерисовываются, а строки --- нет.
+отображение полученных результатов. Начальная загрузка даёт по 20 рендеров
+строк (1 и 2 коммита), потому что при первом рендере отображается список из
+20 элементов. Ненулевое время коммитов с \en{memo} при вводе в быстрое
+добавление (0,5~мс) объясняется тем, что сам родитель и обёртка
+\en{Profiler} перерисовываются, а строки --- нет.
 
 \begin{stptable}
   \caption{Рендеры строки списка и время коммитов (20 строк)}\label{tab:memo}
   \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{48mm}|*{4}{>{\centering\arraybackslash}X|}}\hline
     Сценарий & Рендеров без \en{memo} & Рендеров с \en{memo} & Время без \en{memo}, мс & Время с \en{memo}, мс\\\hline
-    Ввод 9 символов в быстрое добавление & 180 & 0 & 27,3 & 0,4\\\hline
-    Ввод 9 символов в поиск & 240 & 20 & 33,0 & 2,4\\\hline
-    Первая загрузка списка & 40 & 37 & 4,1 & 4,8\\\hline
+    Ввод 9 символов в быстрое добавление & 180 & 0 & 18,7 & 0,5\\\hline
+    Ввод 9 символов в поиск & 260 & 20 & 22,6 & 3,6\\\hline
+    Первая загрузка списка & 20 & 20 & 1,4 & 1,4\\\hline
   \end{tabularx}
 \end{stptable}
 
@@ -432,45 +456,49 @@ const remove = useCallback(async (id) => {
 (все страницы импортируются статически) и с \en{React.lazy}
 (таблица~\ref{tab:bundle}). Вывод \en{vite} сохранён в
 \en{build-baseline.txt} и \en{build-split.txt}. Стартовый код без
-разделения --- один файл 341,05~КБ (109,88~КБ после \en{gzip}); с
-разделением основной файл 276,87~КБ, общий файл \en{React} 47,08~КБ и
-семь файлов страниц размером от 0,29 до 7,21~КБ. Список задач (7,21~КБ)
-и форма (3,73~КБ) не загружаются, пока пользователь на них не перейдёт.
-Загрузка страницы входа с пустым кэшем: переданных байт \en{JavaScript}
-108,6~КБ против 109,2~КБ, первая отрисовка при эмуляции медленной сети
-(1,6~Мбит/с, 150~мс, процессор в 4~раза медленнее) 932~мс против 952~мс.
-Выигрыш на первом экране небольшой (около 0,5\% байт и 2\% времени): страницы
-малы по сравнению с библиотеками (\en{React}, \en{React Router},
-\en{axios}), которые нужны сразу. Приём оправдан для роста приложения:
-каждая новая страница не увеличивает стартовый объём.
+разделения --- один файл 454,78~КБ (137,65~КБ после \en{gzip}); с
+разделением основной файл 296,97~КБ (95,16~КБ \en{gzip}), общий файл
+ошибок \en{errors} 59,27~КБ, \en{jsx-runtime} 8,24~КБ и 22 файла страниц и
+служебных модулей размером от 0,13 до 14,41~КБ. Главная (14,41~КБ), список
+задач (13,01~КБ) и форма задачи (6,43~КБ) не загружаются, пока
+пользователь на них не перейдёт. Загрузка страницы входа с пустым кэшем:
+переданных байт \en{JavaScript} 123,6~КБ против 136,6~КБ (экономия 9,5\,\%),
+первая отрисовка при эмуляции медленной сети (1,6~Мбит/с, 150~мс, процессор
+в 4~раза медленнее) 1108~мс против 1188~мс (ускорение 6,7\,\%). С ростом
+числа экранов приложения (\en{Inbox}, проекты, обзор недели, пользователи)
+выигрыш разделения стал заметнее и гарантирует, что новые страницы не
+увеличивают стартовый объём.
 
 \begin{stptable}
   \caption{Размер \en{JavaScript} без code splitting и с ним}\label{tab:bundle}
   \begin{tabularx}{\linewidth}{|X|c|c|}\hline
     Показатель & Без разделения & С \en{React.lazy}\\\hline
-    Файлов \en{JavaScript} в сборке & 1 & 12\\\hline
-    Основной файл, КБ (\en{gzip}) & 341,05 (109,88) & 276,87 (89,94)\\\hline
-    Страница входа: файлов \en{JS} / КБ по сети & 1 / 109,2 & 4 / 108,6\\\hline
-    Первая отрисовка входа, медленная сеть, мс & 952 & 932\\\hline
-    Первая отрисовка входа без ограничений, мс & 48 & 48\\\hline
+    Файлов \en{JavaScript} в сборке & 1 & 25\\\hline
+    Основной файл, КБ (\en{gzip}) & 454,78 (137,65) & 296,97 (95,16)\\\hline
+    Страница входа: файлов \en{JS} / КБ по сети & 1 / 136,6 & 6 / 123,6\\\hline
+    Первая отрисовка входа, медленная сеть, мс & 1188 & 1108\\\hline
+    Первая отрисовка входа без ограничений, мс & 56 & 52\\\hline
   \end{tabularx}
 \end{stptable}
 
 \textbf{Оптимистичное обновление.} Сценарий: под ролью \en{admin} создаётся
-задача, отмечается выполненной и удаляется; задержка сети эмулируется через
-\en{CDP} (300~мс на каждый запрос). Измерялось время от клика до изменения
-в интерфейсе (таблица~\ref{tab:optimistic},
+задача, отмечается выполненной и удаляется (через диалог подтверждения);
+задержка сети эмулируется через \en{CDP} (300~мс на каждый запрос).
+Измерялось время от клика (для удаления --- от подтверждения в диалоге) до
+изменения в интерфейсе (таблица~\ref{tab:optimistic},
 рисунок~\ref{fig:chart-optimistic}). Без оптимизма интерфейс ждёт ответа
-(более двух кругов обмена из"=за предварительного запроса \en{CORS}),
-с оптимизмом реагирует за один кадр.
+(более двух кругов обмена из-за предварительного запроса \en{CORS}),
+с оптимизмом при создании и отметке реагирует за пару кадров (49 и 41~мс),
+а при удалении убирает строку за 255~мс против 1048~мс (включая накладные
+расходы закрытия модального диалога \en{ConfirmDialog}).
 
 \begin{stptable}
   \caption{Время до изменения интерфейса при задержке сети 300~мс, мс}\label{tab:optimistic}
   \begin{tabularx}{\linewidth}{|X|c|c|}\hline
     Операция & Без оптимизма & С оптимизмом\\\hline
-    Создание задачи & 830 & 30\\\hline
-    Отметка <<готово>> & 815 & 36\\\hline
-    Удаление задачи & 831 & 47\\\hline
+    Создание задачи & 833 & 49\\\hline
+    Отметка <<готово>> & 812 & 41\\\hline
+    Удаление задачи & 1048 & 255\\\hline
   \end{tabularx}
 \end{stptable}
 
@@ -485,14 +513,14 @@ const remove = useCallback(async (id) => {
 \begin{stpnum}
   \item Список методов \en{CORS} не содержал \en{PUT}: браузер отклонял
     предварительный запрос на замену задачи. Метод добавлен, проверка
-    вынесена в тест \en{test/cors.test.js} (допустимый источник получает
+    вынесена в тест \en{tests/cors.test.js} (допустимый источник получает
     ответ 204~с \en{PUT}, чужой --- 403).
-  \item \en{Refresh}"=\en{cookie} имела \en{SameSite=Strict}: при размещении
+  \item \en{Refresh}-\en{cookie} имела \en{SameSite=Strict}: при размещении
     клиента и \en{API} на разных доменах (\en{Vercel} и \en{Render})
     браузер её не отправит. Добавлена переменная \en{COOKIE\_SAMESITE}
     (\en{strict}, \en{lax} или \en{none}); значение \en{none} автоматически
     включает \en{Secure}, в \en{production} \en{Secure} включён всегда.
-    Поведение проверяют пять тестов \en{test/refreshCookie.test.js}.
+    Поведение проверяет набор тестов \en{tests/refreshCookie.test.js}.
   \item Облачные базы требуют \en{TLS}: добавлена переменная
     \en{DATABASE\_SSL}, включающая \en{ssl} в \en{Sequelize}.
 \end{stpnum}
@@ -509,43 +537,49 @@ refreshCookie: Object.freeze({
 }),
 \end{stplisting}
 
-Все семь тестов проходят командой \en{npm test}. Для проверки поиска
+Все тесты проходят командой \en{npm test}. Для проверки поиска
 добавлен скрипт \en{npm run seed:demo}, создающий 240 демонстрационных
 задач.
 
-\subsection{Конфигурации развёртывания}\label{sub:deploy}
+\subsection{Конфигурации и результат развёртывания}\label{sub:deploy}
 
-Подготовлены файлы для развёртывания <<в один клик>> (бэкенд подготовлен в подразделе~\ref{sub:deploy-backend}); сами развёртывания
-на \en{Render} и \en{Vercel} требуют аккаунтов владельца и в рамках этой
-работы не выполнялись. Состояние: [будет заполнено после развёртывания].
+После доработки конфигурации сервера (подраздел~\ref{sub:deploy-backend})
+приложение развёрнуто в облаке: бэкенд и база данных \en{PostgreSQL} --- на
+\en{Render} (\en{https://\allowbreak{}gtd-task-service.onrender.com}),
+фронтенд --- на \en{Vercel}
+(\en{https://\allowbreak{}client-phi-jade-35.vercel.app}).
 
-Файл \en{render.yaml} (\en{Blueprint}) описывает веб"=сервис \en{Node} и
+Файл \en{render.yaml} (\en{Blueprint}) описывает веб-сервис \en{Node} и
 базу \en{PostgreSQL}; строка подключения берётся из базы, секреты
-генерирует платформа, а значение \en{CORS\_ORIGINS} задаётся вручную после
-получения адреса фронтенда:
+генерирует платформа, а значение \en{CORS\_ORIGINS} задано равным
+\en{https://\allowbreak{}client-phi-jade-35.vercel.app}:
 
 \begin{stplisting}
 databases:
   - name: gtd-postgres
     plan: free
+    databaseName: gtd
+    user: gtd
 services:
   - type: web
     name: gtd-task-service
     runtime: node
+    plan: free
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /health
     autoDeploy: true
     envVars:
+      - { key: NODE_VERSION, value: "24" }
       - { key: NODE_ENV, value: production }
       - { key: TRUST_PROXY, value: "1" }
-      - { key: DATABASE_SSL, value: "true" }
-      - { key: COOKIE_SAMESITE, value: none }
       - key: DATABASE_URL
         fromDatabase: { name: gtd-postgres,
                         property: connectionString }
+      - { key: DATABASE_SSL, value: "true" }
       - { key: JWT_SECRET, generateValue: true }
       - { key: JWT_REFRESH_SECRET, generateValue: true }
+      - { key: COOKIE_SAMESITE, value: none }
       - { key: CORS_ORIGINS, sync: false }
 \end{stplisting}
 
@@ -585,37 +619,41 @@ services:
     рисунках~\ref{fig:ui-loading}, \ref{fig:ui-error} и \ref{fig:ui-empty}.
     Ошибки валидации формы показываются у полей.
   \item Реализованы \en{debounce} поиска, \en{route-based code splitting},
-    \en{React.memo} и оптимистичные обновления, а также опрос
-    напоминаний. Выбор обусловлен узкими местами менеджера задач: поиск
+    \en{React.memo} и оптимистичные обновления, а также опрос счётчика
+    уведомлений. Выбор обусловлен узкими местами менеджера задач: поиск
     при вводе порождает лавину запросов, строки списка перерисовываются
     при каждом нажатии клавиши, а создание и удаление должны отзываться
     мгновенно при медленной сети. Виртуальная прокрутка не нужна: страница
     содержит 20 строк.
   \item Тремя способами: счётчиком запросов (события \en{Chromium},
     перехватчик \en{axios}, журнал сервера), \en{React Profiler API}
-    на \en{profiling}"=сборке и счётчиком рендеров, выводом \en{vite build}
+    на \en{profiling}-сборке и счётчиком рендеров, выводом \en{vite build}
     и размерами загрузки по \en{CDP} с эмуляцией сети. Результат:
-    9 запросов против 1, 180 рендеров против 0, реакция 830~мс против
-    30~мс; code splitting дал лишь около 0,5\% байт на первом экране.
-    Скрипты и сырые данные приложены к репозиторию.
-  \item Фронтенд предполагается разместить на \en{Vercel} с корнем
-    \en{client/}: платформа сама определяет \en{Vite}, собирает проект
+    9 запросов против 1, 180 рендеров против 0, реакция 833~мс против
+    49~мс при создании; \en{code splitting} дал 9,5\,\% экономии байт
+    по сети и 6,7\,\% ускорения \en{FCP} на первом экране. Скрипты и
+    сырые данные приложены к репозиторию.
+  \item Фронтенд размещён на \en{Vercel} по адресу
+    \en{https://client-phi-jade-35.vercel.app} с корневым каталогом
+    \en{client/}: платформа определяет \en{Vite}, собирает проект
     командой \en{npm run build} и перевыпускает его при каждом \en{push}
     в подключённую ветку. Конфигурация --- \en{client/vercel.json}.
-    Развёртывание: [будет заполнено после развёртывания].
-  \item Бэкенд и база описаны в \en{render.yaml}: веб"=сервис
-    (\en{npm ci}, \en{npm start}, проверка \en{/health}) и \en{PostgreSQL}.
-    Переменные: \en{NODE\_ENV=production}, \en{TRUST\_PROXY=1},
-    \en{DATABASE\_URL}, \en{DATABASE\_SSL=true}, \en{JWT\_SECRET},
-    \en{JWT\_REFRESH\_SECRET}, \en{COOKIE\_SAMESITE=none},
-    \en{CORS\_ORIGINS}; \en{PORT} выдаёт платформа.
-    Развёртывание: [будет заполнено после развёртывания].
+  \item Бэкенд развёрнут на \en{Render}
+    (\en{https://\allowbreak{}gtd-task-service.\allowbreak{}onrender.com})
+    вместе с базой \en{PostgreSQL} по описанию \en{render.yaml}:
+    веб-сервис (\en{npm ci}, \en{npm start}, проверка \en{/health}) и
+    управляемая БД. Переменные окружения: \en{NODE\_ENV=production},
+    \en{TRUST\_PROXY=1}, \en{DATABASE\_URL}, \en{DATABASE\_SSL=true},
+    \en{JWT\_SECRET}, \en{JWT\_\allowbreak{}REFRESH\_SECRET},
+    \en{COOKIE\_\allowbreak{}SAMESITE=none}, \en{CORS\_ORIGINS}
+    (\en{https://\allowbreak{}client-phi-jade-35.vercel.app}); \en{PORT}
+    выдаёт платформа.
   \item \en{HTTPS} обеспечивают платформы размещения; \en{cookie} с
-    \en{refresh}"=токеном имеет флаги \en{HttpOnly}, \en{Secure} и
+    \en{refresh}-токеном имеет флаги \en{HttpOnly}, \en{Secure} и
     \en{SameSite=None} (разные домены). \en{CORS} разрешает только
     источники из \en{CORS\_ORIGINS} вместе с \en{credentials}, чужие
-    получают 403. \en{Access}"=токен живёт 15 минут и хранится только в
-    памяти, \en{refresh}"=токен вращается при каждом обновлении, а его
+    получают 403. \en{Access}-токен живёт 15 минут и хранится только в
+    памяти, \en{refresh}-токен вращается при каждом обновлении, а его
     повтор отзывает все сессии. Весь вывод в \en{React} экранируется
     автоматически, \en{dangerouslySetInnerHTML} не применяется.
   \item \en{Code splitting} --- разделение кода приложения на части,
@@ -649,15 +687,13 @@ services:
     токена. При развитии стоило бы подключить \en{React Query}.
   \item В \en{Vercel} открывается \en{Settings} $\to$ \en{Environment
     Variables}, добавляется \en{VITE\_API\_URL} со значением адреса
-    бэкенда без слеша на конце (например,
-    \en{https://gtd-task-service.onrender.com}) для окружений
-    \en{Production} и \en{Preview}, после чего проект пересобирается:
-    переменные \en{Vite} подставляются при сборке, а не во время работы.
-    Доступны только переменные с префиксом \en{VITE\_}, секретов в них
-    хранить нельзя. Значения для этой работы: [будет заполнено после
-    развёртывания].
+    бэкенда без слеша на конце (\en{https://gtd-task-service.onrender.com})
+    для окружений \en{Production} и \en{Preview}, после чего проект
+    пересобирается: переменные \en{Vite} подставляются при сборке, а не
+    во время работы. Доступны только переменные с префиксом \en{VITE\_},
+    секретов в них хранить нельзя.
   \item Использованы \en{React Profiler API} (компонент \en{Profiler} на
-    \en{profiling}"=сборке), счётчик рендеров, \en{Chromium DevTools
+    \en{profiling}-сборке), счётчик рендеров, \en{Chromium DevTools
     Protocol} для эмуляции сети и процессора, события \en{Network} и
     журнал сервера. Аудит \en{Lighthouse} и расширение \en{React
     DevTools} в работе не запускались; их заменяют перечисленные
@@ -667,13 +703,12 @@ services:
     ошибке выполняется откат. Фрагмент кода приведён в подразделе
     <<Реализованные оптимизации>> (функции \en{create} и \en{remove}),
     эффект --- в таблице~\ref{tab:optimistic}.
-  \item При большем времени: выполнить развёртывание и аудит
-    \en{Lighthouse} на реальных адресах, подключить \en{React Query}
-    для кэша и повторных попыток, добавить виртуальную прокрутку и
-    бесконечную прокрутку, \en{WebSocket} вместо опроса напоминаний,
-    тесты клиента (\en{Vitest}, \en{Testing Library}) и сквозные тесты,
-    вынос \en{refresh}"=токена в схему с защитой от \en{CSRF}
-    (отдельный заголовок), а также режим офлайн.
+  \item При большем времени: выполнить аудит \en{Lighthouse} на боевых
+    адресах, подключить \en{React Query} для кэша и повторных попыток,
+    добавить виртуальную или бесконечную прокрутку при росте списков,
+    \en{WebSocket} вместо интервального опроса уведомлений, вынос
+    \en{refresh}-токена в схему с защитой от \en{CSRF} (отдельный
+    заголовок), а также режим офлайн.
 \end{stpnum}
 
 \stpunnumbered{Заключение}
@@ -686,12 +721,15 @@ services:
 
 Реализованы и измерены четыре оптимизации. \en{Debounce} сократил число
 запросов поиска с 9 до 1, \en{React.memo} --- число рендеров строк с 180 до 0
-при вводе в поле, оптимистичные обновления --- время реакции с 830 до 30~мс
-при задержке сети 300~мс. \en{Code splitting} уменьшил основной файл с 341 до
-277~КБ, но на первом экране выигрыш составил около 0,5\% байт. Бэкенд
-подготовлен к развёртыванию: исправлены \en{CORS} для \en{PUT} и параметры
-\en{cookie} для разных доменов, добавлены тесты, \en{render.yaml} и
-\en{client/vercel.json}. Развёртывание на облачных платформах и ссылки на
-работающее приложение: [будет заполнено после развёртывания].
+при вводе в поле быстрого добавления, оптимистичные обновления --- время
+реакции с 833 до 49~мс при создании задачи с задержкой сети 300~мс.
+\en{Code splitting} уменьшил основной файл с 454,78 до 296,97~КБ, а объём
+переданного \en{JavaScript} на первом экране --- на 9,5\,\% (ускорение
+\en{FCP} на медленной сети с 1188 до 1108~мс). Бэкенд подготовлен к
+развёртыванию: исправлены \en{CORS} для \en{PUT} и параметры \en{cookie}
+для разных доменов, добавлены тесты, \en{render.yaml} и
+\en{client/vercel.json}. Приложение развёрнуто в облаке: фронтенд ---
+\en{https://client-phi-jade-35.vercel.app} (\en{Vercel}), бэкенд и база
+\en{PostgreSQL} --- \en{https://gtd-task-service.onrender.com} (\en{Render}).
 
 \end{document}

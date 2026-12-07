@@ -22,8 +22,8 @@
           "позвонит",
           "позвонить"
         ],
-        "final_total_text": "Всего: 30",
-        "elapsed_s": 2.49
+        "final_total_text": "ВСЕГО: 30",
+        "elapsed_s": 2.47
       },
       {
         "debounce": false,
@@ -44,8 +44,8 @@
           "позвонит",
           "позвонить"
         ],
-        "final_total_text": "Всего: 30",
-        "elapsed_s": 2.49
+        "final_total_text": "ВСЕГО: 30",
+        "elapsed_s": 2.47
       },
       {
         "debounce": false,
@@ -66,8 +66,8 @@
           "позвонит",
           "позвонить"
         ],
-        "final_total_text": "Всего: 30",
-        "elapsed_s": 2.49
+        "final_total_text": "ВСЕГО: 30",
+        "elapsed_s": 2.47
       },
       {
         "debounce": false,
@@ -88,8 +88,8 @@
           "позвонит",
           "позвонить"
         ],
-        "final_total_text": "Всего: 30",
-        "elapsed_s": 2.49
+        "final_total_text": "ВСЕГО: 30",
+        "elapsed_s": 2.46
       },
       {
         "debounce": false,
@@ -110,8 +110,8 @@
           "позвонит",
           "позвонить"
         ],
-        "final_total_text": "Всего: 30",
-        "elapsed_s": 2.49
+        "final_total_text": "ВСЕГО: 30",
+        "elapsed_s": 2.47
       }
     ],
     "with_debounce": [
@@ -126,7 +126,7 @@
         "queries": [
           "позвонить"
         ],
-        "final_total_text": "Всего: 30",
+        "final_total_text": "ВСЕГО: 30",
         "elapsed_s": 2.49
       },
       {
@@ -140,7 +140,7 @@
         "queries": [
           "позвонить"
         ],
-        "final_total_text": "Всего: 30",
+        "final_total_text": "ВСЕГО: 30",
         "elapsed_s": 2.49
       },
       {
@@ -154,8 +154,8 @@
         "queries": [
           "позвонить"
         ],
-        "final_total_text": "Всего: 30",
-        "elapsed_s": 2.48
+        "final_total_text": "ВСЕГО: 30",
+        "elapsed_s": 2.47
       },
       {
         "debounce": true,
@@ -168,22 +168,22 @@
         "queries": [
           "позвонить"
         ],
-        "final_total_text": "Всего: 30",
+        "final_total_text": "ВСЕГО: 30",
+        "elapsed_s": 2.5
+      },
+      {
+        "debounce": true,
+        "browser_requests_sent": 1,
+        "browser_requests_finished": 1,
+        "browser_requests_cancelled": 0,
+        "axios_tracker_requests": 1,
+        "server_get_requests": 1,
+        "server_preflight_requests": 1,
+        "queries": [
+          "позвонить"
+        ],
+        "final_total_text": "ВСЕГО: 30",
         "elapsed_s": 2.49
-      },
-      {
-        "debounce": true,
-        "browser_requests_sent": 1,
-        "browser_requests_finished": 1,
-        "browser_requests_cancelled": 0,
-        "axios_tracker_requests": 1,
-        "server_get_requests": 1,
-        "server_preflight_requests": 1,
-        "queries": [
-          "позвонить"
-        ],
-        "final_total_text": "Всего: 30",
-        "elapsed_s": 2.48
       }
     ]
   },

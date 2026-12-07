@@ -43,7 +43,9 @@ def run_once(browser, optimistic, index):
     toggle_ms = timed(page, lambda: page.locator(row).locator('input[type=checkbox]').click(),
                       f'{row}.is-done')
     page.wait_for_timeout(1500)
-    delete_ms = timed(page, lambda: page.locator(row).locator('button:has-text("Удалить")').click(),
+    page.locator(row).locator('[data-testid="task-item-delete"]').click()
+    page.wait_for_selector('[data-testid="confirm-ok"]', state='visible', timeout=15000)
+    delete_ms = timed(page, lambda: page.click('[data-testid="confirm-ok"]'),
                       row, state='detached')
     page.wait_for_timeout(1200)
     context.close()

@@ -5,78 +5,78 @@
     "without_optimistic": [
       {
         "optimistic": false,
-        "create_ms": 836,
-        "toggle_ms": 807,
-        "delete_ms": 826
+        "create_ms": 830,
+        "toggle_ms": 812,
+        "delete_ms": 1021
       },
       {
         "optimistic": false,
-        "create_ms": 826,
-        "toggle_ms": 830,
-        "delete_ms": 836
+        "create_ms": 840,
+        "toggle_ms": 811,
+        "delete_ms": 1029
+      },
+      {
+        "optimistic": false,
+        "create_ms": 833,
+        "toggle_ms": 808,
+        "delete_ms": 1048
+      },
+      {
+        "optimistic": false,
+        "create_ms": 837,
+        "toggle_ms": 826,
+        "delete_ms": 1049
       },
       {
         "optimistic": false,
         "create_ms": 830,
-        "toggle_ms": 811,
-        "delete_ms": 831
-      },
-      {
-        "optimistic": false,
-        "create_ms": 816,
-        "toggle_ms": 815,
-        "delete_ms": 839
-      },
-      {
-        "optimistic": false,
-        "create_ms": 839,
-        "toggle_ms": 824,
-        "delete_ms": 822
+        "toggle_ms": 813,
+        "delete_ms": 1051
       }
     ],
     "with_optimistic": [
       {
         "optimistic": true,
-        "create_ms": 39,
-        "toggle_ms": 36,
-        "delete_ms": 47
+        "create_ms": 47,
+        "toggle_ms": 40,
+        "delete_ms": 249
       },
       {
         "optimistic": true,
-        "create_ms": 33,
-        "toggle_ms": 35,
-        "delete_ms": 47
+        "create_ms": 53,
+        "toggle_ms": 41,
+        "delete_ms": 260
       },
       {
         "optimistic": true,
-        "create_ms": 29,
+        "create_ms": 47,
+        "toggle_ms": 41,
+        "delete_ms": 258
+      },
+      {
+        "optimistic": true,
+        "create_ms": 50,
         "toggle_ms": 39,
-        "delete_ms": 25
+        "delete_ms": 255
       },
       {
         "optimistic": true,
-        "create_ms": 30,
+        "create_ms": 49,
         "toggle_ms": 43,
-        "delete_ms": 42
-      },
-      {
-        "optimistic": true,
-        "create_ms": 29,
-        "toggle_ms": 33,
-        "delete_ms": 52
+        "delete_ms": 254
       }
     ]
   },
   "median_ms": {
     "without_optimistic": {
-      "create_ms": 830,
-      "toggle_ms": 815,
-      "delete_ms": 831
+      "create_ms": 833,
+      "toggle_ms": 812,
+      "delete_ms": 1048
     },
     "with_optimistic": {
-      "create_ms": 30,
-      "toggle_ms": 36,
-      "delete_ms": 47
+      "create_ms": 49,
+      "toggle_ms": 41,
+      "delete_ms": 255
     }
   }
 }

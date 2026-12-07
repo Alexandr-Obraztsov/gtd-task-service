@@ -7,7 +7,7 @@ from common import DEV, login
 
 IMG = pathlib.Path(__file__).resolve().parents[1] / 'img'
 IMG.mkdir(exist_ok=True)
-SIZE = {'width': 1000, 'height': 700}
+SIZE = {'width': 1280, 'height': 840}
 
 
 def shot(page, name):
@@ -26,7 +26,7 @@ def main():
         page.fill('input[type=email]', 'user@gtd.local')
         page.fill('input[type=password]', 'wrong-Pass1!')
         page.click('button[type=submit]')
-        page.wait_for_selector('.state-error')
+        page.wait_for_selector('[data-testid="error-message"]')
         shot(page, 'uiLoginError')
 
         login(page, DEV)
@@ -60,11 +60,13 @@ def main():
         page.select_option('select[name=status]', 'scheduled')
         page.click('button[type=submit]')
         page.wait_for_selector('.field-error')
+        page.evaluate('window.scrollTo(0, 0)')
         shot(page, 'uiFormInvalid')
 
-        # Главная с напоминаниями
+        # Главная: панель «Сегодня» (уведомления, задачи на сегодня, счётчики GTD)
         page.goto(DEV)
-        page.wait_for_selector('.task-item')
+        page.wait_for_selector('[data-testid="home-counts-root"]')
+        page.wait_for_function("document.querySelectorAll('.state-loading').length === 0")
         page.wait_for_load_state('networkidle')
         shot(page, 'uiHome')
 
@@ -73,13 +75,13 @@ def main():
             page.wait_for_timeout(2500)
             route.continue_()
 
-        page.route('**/tasks?*', slow)
-        page.goto(f'{DEV}/tasks')
+        page.route('**/tasks?*limit=20*', slow)
+        page.click('[data-testid="layout-nav-tasks"]')
         page.wait_for_selector('.state-loading', timeout=20000)
-        page.wait_for_function("document.body.innerText.includes('Загружаем задачи')", timeout=20000)
+        page.wait_for_function("document.body.textContent.includes('Загружаем задачи')", timeout=20000)
         shot(page, 'uiLoading')
         page.wait_for_selector('.task-item', timeout=30000)
-        page.unroute('**/tasks?*', slow)
+        page.unroute('**/tasks?*limit=20*', slow)
 
         # Состояние ошибки: запросы списка обрываются
         page.route('**/tasks?*', lambda route: route.abort())

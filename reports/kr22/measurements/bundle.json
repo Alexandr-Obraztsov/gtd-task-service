@@ -8,147 +8,161 @@
           {
             "js_requests": 1,
             "js_files": [
-              "index-DjyQPaq9.js"
+              "index-D0c7gOCB.js"
             ],
-            "js_transfer_bytes": 109192,
-            "fcp_ms": 92
-          },
-          {
-            "js_requests": 1,
-            "js_files": [
-              "index-DjyQPaq9.js"
-            ],
-            "js_transfer_bytes": 109192,
-            "fcp_ms": 36
-          },
-          {
-            "js_requests": 1,
-            "js_files": [
-              "index-DjyQPaq9.js"
-            ],
-            "js_transfer_bytes": 109192,
-            "fcp_ms": 44
-          },
-          {
-            "js_requests": 1,
-            "js_files": [
-              "index-DjyQPaq9.js"
-            ],
-            "js_transfer_bytes": 109192,
-            "fcp_ms": 48
-          },
-          {
-            "js_requests": 1,
-            "js_files": [
-              "index-DjyQPaq9.js"
-            ],
-            "js_transfer_bytes": 109192,
-            "fcp_ms": 64
-          },
-          {
-            "js_requests": 1,
-            "js_files": [
-              "index-DjyQPaq9.js"
-            ],
-            "js_transfer_bytes": 109192,
+            "js_transfer_bytes": 136582,
             "fcp_ms": 96
           },
           {
             "js_requests": 1,
             "js_files": [
-              "index-DjyQPaq9.js"
+              "index-D0c7gOCB.js"
             ],
-            "js_transfer_bytes": 109192,
-            "fcp_ms": 44
+            "js_transfer_bytes": 136582,
+            "fcp_ms": 56
+          },
+          {
+            "js_requests": 1,
+            "js_files": [
+              "index-D0c7gOCB.js"
+            ],
+            "js_transfer_bytes": 136582,
+            "fcp_ms": 56
+          },
+          {
+            "js_requests": 1,
+            "js_files": [
+              "index-D0c7gOCB.js"
+            ],
+            "js_transfer_bytes": 136582,
+            "fcp_ms": 56
+          },
+          {
+            "js_requests": 1,
+            "js_files": [
+              "index-D0c7gOCB.js"
+            ],
+            "js_transfer_bytes": 136582,
+            "fcp_ms": 60
+          },
+          {
+            "js_requests": 1,
+            "js_files": [
+              "index-D0c7gOCB.js"
+            ],
+            "js_transfer_bytes": 136582,
+            "fcp_ms": 60
+          },
+          {
+            "js_requests": 1,
+            "js_files": [
+              "index-D0c7gOCB.js"
+            ],
+            "js_transfer_bytes": 136582,
+            "fcp_ms": 56
           }
         ],
-        "median_js_transfer_bytes": 109192,
+        "median_js_transfer_bytes": 136582,
         "median_js_requests": 1,
-        "median_fcp_ms": 48
+        "median_fcp_ms": 56
       },
       "with_splitting": {
         "runs": [
           {
-            "js_requests": 4,
+            "js_requests": 6,
             "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
             ],
-            "js_transfer_bytes": 108600,
-            "fcp_ms": 48
+            "js_transfer_bytes": 123625,
+            "fcp_ms": 52
           },
           {
-            "js_requests": 4,
+            "js_requests": 6,
             "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
             ],
-            "js_transfer_bytes": 108600,
-            "fcp_ms": 44
+            "js_transfer_bytes": 123625,
+            "fcp_ms": 52
           },
           {
-            "js_requests": 4,
+            "js_requests": 6,
             "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
             ],
-            "js_transfer_bytes": 108600,
-            "fcp_ms": 48
+            "js_transfer_bytes": 123625,
+            "fcp_ms": 52
           },
           {
-            "js_requests": 4,
+            "js_requests": 6,
             "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
             ],
-            "js_transfer_bytes": 108600,
-            "fcp_ms": 48
+            "js_transfer_bytes": 123625,
+            "fcp_ms": 52
           },
           {
-            "js_requests": 4,
+            "js_requests": 6,
             "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
             ],
-            "js_transfer_bytes": 108600,
-            "fcp_ms": 48
-          },
-          {
-            "js_requests": 4,
-            "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
-            ],
-            "js_transfer_bytes": 108600,
-            "fcp_ms": 44
-          },
-          {
-            "js_requests": 4,
-            "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
-            ],
-            "js_transfer_bytes": 108600,
+            "js_transfer_bytes": 123625,
             "fcp_ms": 56
+          },
+          {
+            "js_requests": 6,
+            "js_files": [
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
+            ],
+            "js_transfer_bytes": 123625,
+            "fcp_ms": 52
+          },
+          {
+            "js_requests": 6,
+            "js_files": [
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
+            ],
+            "js_transfer_bytes": 123625,
+            "fcp_ms": 52
           }
         ],
-        "median_js_transfer_bytes": 108600,
-        "median_js_requests": 4,
-        "median_fcp_ms": 48
+        "median_js_transfer_bytes": 123625,
+        "median_js_requests": 6,
+        "median_fcp_ms": 52
       }
     },
     "slow_network_cpu4x": {
@@ -157,147 +171,161 @@
           {
             "js_requests": 1,
             "js_files": [
-              "index-DjyQPaq9.js"
+              "index-D0c7gOCB.js"
             ],
-            "js_transfer_bytes": 109192,
-            "fcp_ms": 956
+            "js_transfer_bytes": 136582,
+            "fcp_ms": 1240
           },
           {
             "js_requests": 1,
             "js_files": [
-              "index-DjyQPaq9.js"
+              "index-D0c7gOCB.js"
             ],
-            "js_transfer_bytes": 109192,
-            "fcp_ms": 952
+            "js_transfer_bytes": 136582,
+            "fcp_ms": 1188
           },
           {
             "js_requests": 1,
             "js_files": [
-              "index-DjyQPaq9.js"
+              "index-D0c7gOCB.js"
             ],
-            "js_transfer_bytes": 109192,
-            "fcp_ms": 944
+            "js_transfer_bytes": 136582,
+            "fcp_ms": 1188
           },
           {
             "js_requests": 1,
             "js_files": [
-              "index-DjyQPaq9.js"
+              "index-D0c7gOCB.js"
             ],
-            "js_transfer_bytes": 109192,
-            "fcp_ms": 952
+            "js_transfer_bytes": 136582,
+            "fcp_ms": 1188
           },
           {
             "js_requests": 1,
             "js_files": [
-              "index-DjyQPaq9.js"
+              "index-D0c7gOCB.js"
             ],
-            "js_transfer_bytes": 109192,
-            "fcp_ms": 972
+            "js_transfer_bytes": 136582,
+            "fcp_ms": 1184
           },
           {
             "js_requests": 1,
             "js_files": [
-              "index-DjyQPaq9.js"
+              "index-D0c7gOCB.js"
             ],
-            "js_transfer_bytes": 109192,
-            "fcp_ms": 972
+            "js_transfer_bytes": 136582,
+            "fcp_ms": 1196
           },
           {
             "js_requests": 1,
             "js_files": [
-              "index-DjyQPaq9.js"
+              "index-D0c7gOCB.js"
             ],
-            "js_transfer_bytes": 109192,
-            "fcp_ms": 952
+            "js_transfer_bytes": 136582,
+            "fcp_ms": 1200
           }
         ],
-        "median_js_transfer_bytes": 109192,
+        "median_js_transfer_bytes": 136582,
         "median_js_requests": 1,
-        "median_fcp_ms": 952
+        "median_fcp_ms": 1188
       },
       "with_splitting": {
         "runs": [
           {
-            "js_requests": 4,
+            "js_requests": 6,
             "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
             ],
-            "js_transfer_bytes": 108600,
-            "fcp_ms": 932
+            "js_transfer_bytes": 123625,
+            "fcp_ms": 1108
           },
           {
-            "js_requests": 4,
+            "js_requests": 6,
             "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
             ],
-            "js_transfer_bytes": 108600,
-            "fcp_ms": 932
+            "js_transfer_bytes": 123625,
+            "fcp_ms": 1108
           },
           {
-            "js_requests": 4,
+            "js_requests": 6,
             "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
             ],
-            "js_transfer_bytes": 108600,
-            "fcp_ms": 952
+            "js_transfer_bytes": 123625,
+            "fcp_ms": 1100
           },
           {
-            "js_requests": 4,
+            "js_requests": 6,
             "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
             ],
-            "js_transfer_bytes": 108600,
-            "fcp_ms": 928
+            "js_transfer_bytes": 123625,
+            "fcp_ms": 1100
           },
           {
-            "js_requests": 4,
+            "js_requests": 6,
             "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
             ],
-            "js_transfer_bytes": 108600,
-            "fcp_ms": 936
+            "js_transfer_bytes": 123625,
+            "fcp_ms": 1108
           },
           {
-            "js_requests": 4,
+            "js_requests": 6,
             "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
             ],
-            "js_transfer_bytes": 108600,
-            "fcp_ms": 940
+            "js_transfer_bytes": 123625,
+            "fcp_ms": 1100
           },
           {
-            "js_requests": 4,
+            "js_requests": 6,
             "js_files": [
-              "LoginPage-llhkSBgy.js",
-              "errors-BWbuGBow.js",
-              "index-Zd6u7d5p.js",
-              "jsx-runtime-6lEwaZaY.js"
+              "LoginPage-Dta2c3Ry.js",
+              "errors-M5NVAKo6.js",
+              "index-Dl8EIESN.js",
+              "jsx-runtime-C3cWAN_r.js",
+              "mail-C_zinba6.js",
+              "rolldown-runtime-XKyaHtl9.js"
             ],
-            "js_transfer_bytes": 108600,
-            "fcp_ms": 928
+            "js_transfer_bytes": 123625,
+            "fcp_ms": 1116
           }
         ],
-        "median_js_transfer_bytes": 108600,
-        "median_js_requests": 4,
-        "median_fcp_ms": 932
+        "median_js_transfer_bytes": 123625,
+        "median_js_requests": 6,
+        "median_fcp_ms": 1108
       }
     }
   }

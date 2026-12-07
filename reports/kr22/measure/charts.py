@@ -20,10 +20,12 @@ def bars(ax, title, labels, before, after, unit):
     b2 = ax.bar([i + w / 2 for i in x], after, w, color=AFTER, label='после')
     ax.bar_label(b1, padding=2)
     ax.bar_label(b2, padding=2)
+    top = max(max(before, default=0), max(after, default=0), 1)
+    ax.set_ylim(0, top * 1.2)
     ax.set_xticks(list(x), labels)
-    ax.set_title(title, fontsize=11)
+    ax.set_title(title, fontsize=11, pad=10)
     ax.set_ylabel(unit)
-    ax.legend(frameon=False)
+    ax.legend(frameon=False, loc='upper left' if len(labels) > 1 and before[1] > before[0] else 'upper right')
     ax.spines[['top', 'right']].set_visible(False)
 
 

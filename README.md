@@ -63,7 +63,7 @@ python3 measure_debounce.py && python3 measure_optimistic.py
 | Что | URL |
 |---|---|
 | Фронтенд (Vercel) | https://client-phi-jade-35.vercel.app |
-| Бэкенд (Render) | `<TODO: URL бэкенда на Render>` |
+| Бэкенд (Render) | https://gtd-task-service.onrender.com |
 
 Порядок:
 
@@ -71,7 +71,7 @@ python3 measure_debounce.py && python3 measure_optimistic.py
    `gtd-postgres`; `DATABASE_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET` подставляются автоматически.
    В `CORS_ORIGINS` указать `https://client-phi-jade-35.vercel.app` (без слеша в конце).
 2. **Vercel:** проект `client/` (Framework: Vite). В Settings → Environment Variables задать
-   `VITE_API_URL=<TODO: URL бэкенда на Render>` (для Production и Preview) и пересобрать клиент.
+   `VITE_API_URL=https://gtd-task-service.onrender.com` (для Production и Preview) и пересобрать клиент.
 3. Создать демо-пользователей: в Render Shell выполнить `npm run seed` (при необходимости задать `SEED_*`).
 
 Автодеплой: оба сервиса пересобираются при push в подключённую ветку.

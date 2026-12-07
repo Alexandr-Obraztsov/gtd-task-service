@@ -12,35 +12,17 @@
         "initial_mount": {
           "renders": 40,
           "commits": 2,
-          "duration": 4.4999998807907104
+          "duration": 2.5
         },
         "type_in_quick_add": {
           "renders": 180,
           "commits": 9,
-          "duration": 25.300000071525574
+          "duration": 19.199999943375587
         },
         "type_in_search": {
-          "renders": 240,
-          "commits": 12,
-          "duration": 29.299999475479126
-        }
-      },
-      {
-        "memo": false,
-        "initial_mount": {
-          "renders": 20,
-          "commits": 1,
-          "duration": 3.0999999046325684
-        },
-        "type_in_quick_add": {
-          "renders": 180,
-          "commits": 9,
-          "duration": 25.49999988079071
-        },
-        "type_in_search": {
-          "renders": 240,
-          "commits": 12,
-          "duration": 32.49999988079071
+          "renders": 260,
+          "commits": 13,
+          "duration": 22.59999993443489
         }
       },
       {
@@ -48,17 +30,17 @@
         "initial_mount": {
           "renders": 40,
           "commits": 2,
-          "duration": 6
+          "duration": 1.7999999821186066
         },
         "type_in_quick_add": {
           "renders": 180,
           "commits": 9,
-          "duration": 28.09999990463257
+          "duration": 18.999999955296516
         },
         "type_in_search": {
-          "renders": 240,
-          "commits": 12,
-          "duration": 33.19999980926514
+          "renders": 260,
+          "commits": 13,
+          "duration": 24.099999994039536
         }
       },
       {
@@ -66,35 +48,53 @@
         "initial_mount": {
           "renders": 20,
           "commits": 1,
-          "duration": 2.600000023841858
+          "duration": 1.4000000059604645
         },
         "type_in_quick_add": {
           "renders": 180,
           "commits": 9,
-          "duration": 27.899999856948853
+          "duration": 18
         },
         "type_in_search": {
-          "renders": 240,
-          "commits": 12,
-          "duration": 32.99999976158142
+          "renders": 260,
+          "commits": 13,
+          "duration": 21.200000047683716
         }
       },
       {
         "memo": false,
         "initial_mount": {
-          "renders": 40,
-          "commits": 2,
-          "duration": 4.100000023841858
+          "renders": 20,
+          "commits": 1,
+          "duration": 1.2999999970197678
         },
         "type_in_quick_add": {
           "renders": 180,
           "commits": 9,
-          "duration": 27.299999952316284
+          "duration": 18.69999998807907
         },
         "type_in_search": {
-          "renders": 240,
-          "commits": 12,
-          "duration": 33.89999985694885
+          "renders": 260,
+          "commits": 13,
+          "duration": 21.60000003874302
+        }
+      },
+      {
+        "memo": false,
+        "initial_mount": {
+          "renders": 20,
+          "commits": 1,
+          "duration": 1.4000000059604645
+        },
+        "type_in_quick_add": {
+          "renders": 180,
+          "commits": 9,
+          "duration": 17.599999994039536
+        },
+        "type_in_search": {
+          "renders": 260,
+          "commits": 13,
+          "duration": 22.999999955296516
         }
       }
     ],
@@ -102,19 +102,37 @@
       {
         "memo": true,
         "initial_mount": {
-          "renders": 37,
+          "renders": 20,
           "commits": 2,
-          "duration": 4.400000095367432
+          "duration": 1.2999999970197678
         },
         "type_in_quick_add": {
           "renders": 0,
           "commits": 9,
-          "duration": 0.40000009536743164
+          "duration": 0.5000000149011612
         },
         "type_in_search": {
           "renders": 20,
-          "commits": 12,
-          "duration": 0.8999998569488525
+          "commits": 13,
+          "duration": 3.5999999940395355
+        }
+      },
+      {
+        "memo": true,
+        "initial_mount": {
+          "renders": 20,
+          "commits": 2,
+          "duration": 1.4000000059604645
+        },
+        "type_in_quick_add": {
+          "renders": 0,
+          "commits": 9,
+          "duration": 0.3999999910593033
+        },
+        "type_in_search": {
+          "renders": 20,
+          "commits": 13,
+          "duration": 3.500000014901161
         }
       },
       {
@@ -122,17 +140,17 @@
         "initial_mount": {
           "renders": 37,
           "commits": 2,
-          "duration": 4.799999952316284
+          "duration": 1.5
         },
         "type_in_quick_add": {
           "renders": 0,
           "commits": 9,
-          "duration": 0.3999999761581421
+          "duration": 0.5
         },
         "type_in_search": {
           "renders": 20,
-          "commits": 12,
-          "duration": 2.200000047683716
+          "commits": 13,
+          "duration": 3.300000011920929
         }
       },
       {
@@ -140,53 +158,35 @@
         "initial_mount": {
           "renders": 37,
           "commits": 2,
-          "duration": 5.5
+          "duration": 1.9000000059604645
         },
         "type_in_quick_add": {
           "renders": 0,
           "commits": 9,
-          "duration": 0.20000004768371582
+          "duration": 0.4000000059604645
         },
         "type_in_search": {
           "renders": 20,
-          "commits": 12,
-          "duration": 2.799999952316284
+          "commits": 13,
+          "duration": 4.200000017881393
         }
       },
       {
         "memo": true,
         "initial_mount": {
           "renders": 20,
-          "commits": 1,
-          "duration": 2.6999999284744263
-        },
-        "type_in_quick_add": {
-          "renders": 0,
-          "commits": 9,
-          "duration": 0.3999999761581421
-        },
-        "type_in_search": {
-          "renders": 20,
-          "commits": 12,
-          "duration": 3
-        }
-      },
-      {
-        "memo": true,
-        "initial_mount": {
-          "renders": 37,
           "commits": 2,
-          "duration": 4.800000071525574
+          "duration": 1.2999999970197678
         },
         "type_in_quick_add": {
           "renders": 0,
           "commits": 9,
-          "duration": 0.10000002384185791
+          "duration": 0.5999999791383743
         },
         "type_in_search": {
           "renders": 20,
-          "commits": 12,
-          "duration": 2.399999976158142
+          "commits": 13,
+          "duration": 4.30000002682209
         }
       }
     ]
@@ -194,36 +194,36 @@
   "median": {
     "without_memo": {
       "initial_mount": {
-        "renders": 40,
-        "commits": 2,
-        "duration": 4.1
+        "renders": 20,
+        "commits": 1,
+        "duration": 1.4
       },
       "type_in_quick_add": {
         "renders": 180,
         "commits": 9,
-        "duration": 27.3
+        "duration": 18.7
       },
       "type_in_search": {
-        "renders": 240,
-        "commits": 12,
-        "duration": 33.0
+        "renders": 260,
+        "commits": 13,
+        "duration": 22.6
       }
     },
     "with_memo": {
       "initial_mount": {
-        "renders": 37,
+        "renders": 20,
         "commits": 2,
-        "duration": 4.8
+        "duration": 1.4
       },
       "type_in_quick_add": {
         "renders": 0,
         "commits": 9,
-        "duration": 0.4
+        "duration": 0.5
       },
       "type_in_search": {
         "renders": 20,
-        "commits": 12,
-        "duration": 2.4
+        "commits": 13,
+        "duration": 3.6
       }
     }
   }
