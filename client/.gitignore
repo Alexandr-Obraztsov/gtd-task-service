@@ -7,3 +7,4 @@ dist-shots/
 .env.*
 !.env.example
 *.log
+.vercel
