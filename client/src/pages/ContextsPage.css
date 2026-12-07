@@ -1,0 +1,39 @@
+/* Стили страницы «Контексты» — только здесь, styles/ меняют общие компоненты. */
+
+.contexts-sections { display: grid; gap: 32px; margin-top: 16px; }
+
+.contexts-create { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 16px; }
+.contexts-create input[type='text'] { flex: 1; min-width: 220px; }
+.contexts-create-flag {
+  display: inline-flex; gap: 10px; align-items: center; height: 44px; padding: 0 14px;
+  border: var(--bw) dashed var(--ink); font-size: var(--fs-md); font-weight: 500; color: var(--ink); white-space: nowrap; cursor: pointer;
+}
+
+.contexts-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+
+.contexts-item {
+  --edge: var(--blue);
+  position: relative; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  padding: 14px 16px 14px 26px; background: var(--paper); border: var(--bw) solid var(--ink); box-shadow: var(--sh);
+  transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+.contexts-item::before {
+  content: ''; position: absolute; top: calc(var(--bw) * -1); bottom: calc(var(--bw) * -1); left: calc(var(--bw) * -1); width: 8px;
+  background: var(--edge); border: var(--bw) solid var(--ink);
+}
+.contexts-item:has(.contexts-badge-public) { --edge: var(--yellow); }
+.contexts-item:hover { transform: translate(-2px, -2px); box-shadow: var(--sh-hover); }
+
+.contexts-item-main { flex: 1; min-width: 200px; }
+.contexts-item-name { font-weight: 700; font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.contexts-item-meta {
+  display: flex; gap: 8px; align-items: center; margin-top: 4px;
+  font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2);
+}
+.contexts-item-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+.contexts-rename-form { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; flex: 1; min-width: 220px; }
+.contexts-rename-form input[type='text'] { flex: 1; min-width: 160px; }
+
+.contexts-badge-public { background: var(--yellow); }
+.contexts-badge-mine { background: var(--green-soft); }

@@ -1,5 +1,7 @@
 const winston = require('winston');
 require('winston-daily-rotate-file');
+const { Logtail } = require('@logtail/node');
+const { LogtailTransport } = require('@logtail/winston');
 const config = require('../config/env');
 
 const ROTATION_DEFAULTS = Object.freeze({
@@ -33,24 +35,73 @@ function rotatingFile(filePrefix, level) {
   });
 }
 
+const consoleTransport = () => new winston.transports.Console({
+  format: consoleFormat,
+  silent: config.nodeEnv === 'test',
+});
+
+const logtailClient = config.logtail.sourceToken
+  ? new Logtail(config.logtail.sourceToken, config.logtail.endpoint ? { endpoint: config.logtail.endpoint } : {})
+  : null;
+
+// Grafana Loki на собственном сервере: включается переменной LOKI_URL.
+// Метка stream разделяет журнал приложения (app) и журнал безопасности (security).
+function lokiTransport(stream) {
+  if (!config.loki.url || config.nodeEnv === 'test') {
+    return null;
+  }
+  const LokiTransport = require('winston-loki');
+  return new LokiTransport({
+    host: config.loki.url,
+    labels: { app: 'gtd-task-service', env: config.nodeEnv, stream },
+    json: true,
+    format: fileFormat,
+    batching: true,
+    interval: 5,
+    replaceTimestamp: true,
+    level: 'info',
+    // eslint-disable-next-line no-console
+    onConnectionError: (error) => console.error('loki_connection_error', error && error.message),
+  });
+}
+
+function remoteTransports(stream) {
+  const transports = [];
+  if (logtailClient) {
+    transports.push(new LogtailTransport(logtailClient, { level: 'info' }));
+  }
+  const loki = lokiTransport(stream);
+  if (loki) {
+    transports.push(loki);
+  }
+  return transports;
+}
+
 const logger = winston.createLogger({
   level: config.logLevel,
   format: fileFormat,
+  defaultMeta: { service: 'gtd-task-service', release: config.release },
   transports: [
-    new winston.transports.Console({ format: consoleFormat }),
+    consoleTransport(),
     rotatingFile('app', 'info'),
     rotatingFile('error', 'error'),
+    ...remoteTransports('app'),
   ],
 });
 
 const securityLogger = winston.createLogger({
   level: 'info',
   format: fileFormat,
-  defaultMeta: { channel: 'security' },
-  transports: [
-    new winston.transports.Console({ format: consoleFormat }),
-    rotatingFile('security', 'info'),
-  ],
+  defaultMeta: { service: 'gtd-task-service', release: config.release, channel: 'security' },
+  transports: [consoleTransport(), rotatingFile('security', 'info'), ...remoteTransports('security')],
 });
 
-module.exports = { logger, securityLogger };
+async function flushLogs() {
+  if (logtailClient) {
+    await logtailClient.flush();
+  }
+}
+
+const isRemoteLoggingEnabled = Boolean(logtailClient) || Boolean(config.loki.url);
+
+module.exports = { logger, securityLogger, flushLogs, isRemoteLoggingEnabled };

@@ -1,19 +1,31 @@
 {
   "name": "gtd-task-service",
-  "version": "1.0.0",
-  "description": "Безопасный REST API сервиса планирования задач по методу GTD (ipr21)",
+  "version": "1.1.0",
+  "description": "Безопасный REST API сервиса планирования задач по методу GTD: деплой, CI/CD и мониторинг (ipr22)",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node scripts/seed.js",
-    "test": "node --test \"test/*.test.js\"",
     "seed:demo": "node scripts/seed-demo.js",
     "db:up": "docker compose up -d",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "lint": "eslint .",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "test:ci": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --ci --coverage",
+    "check:api-coverage": "node scripts/check-api-coverage.js",
+    "report:api-coverage": "node scripts/check-api-coverage.js --report",
+    "check:openapi": "node scripts/check-openapi.js",
+    "report:openapi": "node scripts/check-openapi.js --report",
+    "verify": "npm run lint && npm test && npm run check:api-coverage && npm run check:openapi",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "license": "ISC",
   "dependencies": {
+    "@logtail/node": "^0.5.12",
+    "@logtail/winston": "^0.5.12",
+    "@sentry/node": "^11.10.0",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -23,15 +35,44 @@
     "helmet": "^8.3.0",
     "joi": "^18.2.9",
     "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^10.6.2",
     "pg": "^8.23.1",
     "pg-hstore": "^2.3.4",
     "sanitize-html": "^2.18.0",
     "sequelize": "^6.37.8",
     "swagger-ui-express": "^5.0.1",
     "winston": "^3.19.0",
-    "winston-daily-rotate-file": "^5.0.0"
+    "winston-daily-rotate-file": "^5.0.0",
+    "winston-loki": "^6.1.7"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0",
+    "jest": "^30.5.2",
+    "smtp-server": "^3.21.8",
+    "supertest": "^7.3.1"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "<rootDir>/tests/**/*.test.js"
+    ],
+    "setupFiles": [
+      "<rootDir>/tests/setup.js"
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/server.js"
+    ],
+    "coverageReporters": [
+      "text-summary",
+      "text"
+    ],
+    "testTimeout": 20000
   }
 }

@@ -1,0 +1,522 @@
+/* Оболочка «Конструктор»: боковая панель с фигурами + верхний ряд действий + содержание. */
+
+.app {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* ---------- Боковая панель ---------- */
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 24px 18px 18px;
+  background: var(--paper);
+  border-right: var(--bw-lg) solid var(--ink);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px 28px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.brand:hover {
+  color: var(--ink);
+  text-decoration: none;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-circle);
+  background: var(--ink);
+  color: #fff;
+}
+.brand-mark .icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 3.2;
+}
+
+.sidebar nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nav-group {
+  padding: 18px 0 6px 8px;
+}
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 12px;
+  border: var(--bw) solid transparent;
+  background: transparent;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  transition: background var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+.sidebar nav a:hover {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+.sidebar nav a.active {
+  background: var(--yellow);
+  border-color: var(--ink);
+  box-shadow: var(--sh);
+}
+.nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Счётчик: входящие и непрочитанные уведомления — круг с числом. */
+.nav-counter {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: var(--r-circle);
+  background: var(--ink);
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sidebar nav a.active .nav-counter {
+  background: var(--red);
+}
+
+.sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--sh);
+  background: var(--paper);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.user-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-email {
+  font-weight: 600;
+  color: var(--ink);
+}
+.user-role {
+  color: var(--muted);
+}
+
+/* ---------- Колокольчик уведомлений ---------- */
+
+.notification-center {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.notification-center > a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: var(--bw) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--sh);
+  transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.notification-center > a:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--sh-hover);
+  background: var(--yellow);
+}
+.notification-center > a.active {
+  background: var(--yellow);
+}
+.notification-center > a .nav-counter {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  background: var(--red);
+  border: var(--bw) solid var(--ink);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+}
+.desktop-notifications .hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.desktop-notifications .btn {
+  margin-left: 8px;
+}
+
+/* ---------- Верхний ряд действий ---------- */
+
+.main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 84px;
+  padding: 22px 44px 0 40px;
+}
+.topbar-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 14px;
+  border: var(--bw) solid var(--ink);
+  background: var(--paper);
+  box-shadow: var(--sh);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.topbar-date .icon-sm {
+  color: var(--ink);
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+.btn.menu-btn {
+  display: none;
+}
+.sidebar-backdrop {
+  display: none;
+}
+
+.content {
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 26px 44px 110px 40px;
+}
+
+/* ---------- Узкий экран: панель превращается в рейку с фигурами ---------- */
+
+@media (max-width: 1100px) {
+  .app {
+    grid-template-columns: var(--sidebar-w-rail) minmax(0, 1fr);
+  }
+  .sidebar {
+    padding: 24px 10px 16px;
+    align-items: center;
+  }
+  .brand {
+    padding: 0 0 24px;
+  }
+  .brand-text,
+  .nav-label,
+  .nav-group,
+  .user-chip-text {
+    display: none;
+  }
+  .sidebar nav {
+    width: 100%;
+    align-items: center;
+  }
+  .sidebar nav a {
+    position: relative;
+    justify-content: center;
+    width: 50px;
+    padding: 0;
+  }
+  .sidebar nav a .nav-counter {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    height: 20px;
+    font-size: 10.5px;
+    border: var(--bw) solid var(--paper);
+  }
+  .sidebar-footer {
+    flex-direction: column;
+    width: 100%;
+  }
+  .user-chip {
+    flex: none;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .content {
+    padding: 24px 28px 96px;
+  }
+  .topbar {
+    padding: 20px 28px 0;
+  }
+}
+
+/* ---------- Мобильный: панель выдвижная ---------- */
+
+@media (max-width: 760px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 286px;
+    align-items: stretch;
+    padding: 24px 18px 18px;
+    transform: translateX(-104%);
+    transition: transform var(--t-base) var(--ease);
+    box-shadow: none;
+  }
+  .app.sidebar-open .sidebar {
+    transform: translateX(0);
+    box-shadow: 12px 0 0 0 rgba(17, 17, 17, 0.25);
+  }
+  .brand {
+    padding: 0 6px 28px;
+  }
+  .brand-text,
+  .nav-label,
+  .nav-group,
+  .user-chip-text {
+    display: revert;
+  }
+  .nav-group {
+    display: block;
+  }
+  .nav-label {
+    display: block;
+  }
+  .sidebar nav {
+    align-items: stretch;
+  }
+  .sidebar nav a {
+    justify-content: flex-start;
+    width: auto;
+    padding: 0 12px;
+  }
+  .sidebar nav a .nav-counter {
+    position: static;
+    min-width: 26px;
+    height: 26px;
+    font-size: 12px;
+    border: 0;
+  }
+  .sidebar-footer {
+    flex-direction: row;
+    width: auto;
+  }
+  .user-chip {
+    flex: 1;
+    padding: 8px 12px;
+    border: var(--bw) solid var(--ink);
+    box-shadow: var(--sh);
+    background: var(--paper);
+  }
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    background: rgba(17, 17, 17, 0.5);
+    animation: fade-in var(--t-base) var(--ease);
+  }
+  .app.sidebar-open .sidebar-backdrop {
+    display: block;
+  }
+  .btn.menu-btn {
+    display: inline-flex;
+  }
+  .topbar {
+    height: 76px;
+    padding: 16px 14px 0;
+  }
+  .topbar-date {
+    display: none;
+  }
+  .topbar-actions .btn-quick {
+    display: none;
+  }
+  .content {
+    padding: 18px 16px 90px;
+  }
+  .desktop-notifications {
+    display: none;
+  }
+}
+
+/* ---------- Анонимный посетитель: без боковой панели ---------- */
+
+.app--anon {
+  grid-template-columns: minmax(0, 1fr);
+}
+.app--anon .topbar {
+  padding: 0 44px;
+  height: 76px;
+  border-bottom: var(--bw) solid var(--ink);
+  background: var(--paper);
+}
+.app--anon .topbar .brand {
+  padding: 0;
+}
+.content--anon {
+  max-width: 1200px;
+}
+@media (max-width: 760px) {
+  .app--anon .topbar {
+    padding: 0 14px;
+  }
+}
+
+/* Графическая подпись рядом с датой: круг, треугольник, квадрат. */
+.topbar-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: 6px;
+}
+.topbar-mark i {
+  display: inline-block;
+}
+.mark-circle {
+  width: 24px;
+  height: 24px;
+  background: var(--red);
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-circle);
+}
+.mark-triangle {
+  width: 0;
+  height: 0;
+  border-left: 13px solid transparent;
+  border-right: 13px solid transparent;
+  border-bottom: 22px solid var(--yellow);
+  filter: drop-shadow(2px 0 0 var(--ink));
+  transform: rotate(12deg);
+}
+.mark-square {
+  width: 20px;
+  height: 20px;
+  background: var(--blue);
+  border: var(--bw) solid var(--ink);
+  transform: rotate(45deg) scale(0.82);
+}
+.user-chip-text {
+  display: grid;
+  line-height: 1.25;
+}
+.user-role {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+@media (max-width: 760px) {
+  .topbar-mark {
+    display: none;
+  }
+}
+.user-chip-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.user-chip-text > .user-email {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-chip-text > .user-role {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border: var(--bw) solid var(--ink);
+  background: var(--yellow);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.user-sep {
+  display: none;
+}
+.user-chip-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  justify-items: start;
+}
+.user-chip-text > .user-role {
+  height: 19px;
+  padding: 0 6px;
+  font-size: 10.5px;
+}

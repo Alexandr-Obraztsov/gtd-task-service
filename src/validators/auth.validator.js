@@ -17,4 +17,10 @@ const login = {
 
 const noInput = {};
 
-module.exports = { register, login, refresh: noInput, logout: noInput, me: noInput };
+const preferences = {
+  body: Joi.object({
+    emailNotifications: Joi.boolean().required(),
+  }),
+};
+
+module.exports = { register, login, refresh: noInput, logout: noInput, me: noInput, preferences };

@@ -1,0 +1,43 @@
+/* Стили страниц «Проекты» (T13): список, карточка, детали.
+   Общие классы (.btn, .badge, .card, .state…) берутся из styles/. */
+
+.project-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+
+.project-card {
+  --edge: var(--blue);
+  position: relative; display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap;
+  padding: 16px 18px 16px 28px; background: var(--paper); border: var(--bw) solid var(--ink); box-shadow: var(--sh);
+  transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+.project-card::before {
+  content: ''; position: absolute; top: calc(var(--bw) * -1); bottom: calc(var(--bw) * -1); left: calc(var(--bw) * -1); width: 10px;
+  background: var(--edge); border: var(--bw) solid var(--ink);
+}
+.project-card:has(.badge-project-someday) { --edge: var(--pink); }
+.project-card:has(.badge-project-done) { --edge: var(--green); }
+.project-card:hover { transform: translate(-2px, -2px); box-shadow: var(--sh-hover); }
+.project-card.is-pending { opacity: 0.5; }
+.project-card-main { flex: 1; min-width: 240px; }
+.project-card-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.project-name { font-weight: 700; font-size: var(--fs-lg); text-decoration: none; color: var(--ink); overflow-wrap: anywhere; }
+.project-name:hover { color: var(--ink); text-decoration: underline; }
+.project-description { margin: 4px 0 0; color: var(--ink-2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.project-meta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 10px; font-size: var(--fs-xs); color: var(--ink-2); }
+
+/* Прогресс «done/total» с полосой в диагональную штриховку. */
+.project-progress { display: inline-flex; gap: 10px; align-items: center; font-family: var(--font-mono); font-size: var(--fs-xs); }
+.project-progress-bar { width: 110px; height: 12px; border: var(--bw) solid var(--ink); background: var(--paper); overflow: hidden; }
+.project-progress-fill { display: block; height: 100%; background: repeating-linear-gradient(135deg, var(--green) 0 6px, #58c085 6px 12px); }
+
+.project-actions, .project-head-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+/* Бейджи статусов проекта. */
+.badge-project-active { background: var(--green-soft); }
+.badge-project-someday { background: var(--pink); color: #fff; }
+.badge-project-done { background: var(--green); color: #fff; }
+
+/* Список задач на странице проекта — строки в стиле task-item из styles/. */
+.project-task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; transition: opacity 0.17s; }
+.project-task-list.is-refreshing { opacity: 0.5; }
+.project-task-list .task-item { flex-wrap: wrap; }
+.project-task-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }

@@ -17,6 +17,16 @@ function initTaskModel(sequelize) {
       dueDate: { type: DataTypes.DATE, allowNull: true },
       remindAt: { type: DataTypes.DATE, allowNull: true },
       contextId: { type: DataTypes.INTEGER, allowNull: true },
+      projectId: { type: DataTypes.INTEGER, allowNull: true },
+      completedAt: { type: DataTypes.DATE, allowNull: true },
+      previousStatus: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        validate: { isIn: [TASK_STATUS_VALUES] },
+      },
+      waitingFor: { type: DataTypes.STRING(200), allowNull: true },
+      remindedAt: { type: DataTypes.DATE, allowNull: true },
+      dueRemindedAt: { type: DataTypes.DATE, allowNull: true },
       ownerId: { type: DataTypes.INTEGER, allowNull: false },
     },
     {

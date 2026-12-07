@@ -12,5 +12,6 @@ router.post('/login', authLimiter, validate(schemas.login), controller.login);
 router.post('/refresh', authLimiter, validate(schemas.refresh), controller.refresh);
 router.post('/logout', validate(schemas.logout), controller.logout);
 router.get('/me', authenticate, validate(schemas.me), controller.me);
+router.patch('/me', authenticate, validate(schemas.preferences), controller.updatePreferences);
 
 module.exports = router;

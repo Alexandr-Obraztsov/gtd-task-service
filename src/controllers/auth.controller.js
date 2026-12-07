@@ -42,4 +42,9 @@ async function me(req, res) {
   res.status(200).json({ user });
 }
 
-module.exports = { register, login, refresh, logout, me };
+async function updatePreferences(req, res) {
+  const user = await authService.updatePreferences(req.actor.id, req.validated.body);
+  res.status(200).json({ user });
+}
+
+module.exports = { register, login, refresh, logout, me, updatePreferences };

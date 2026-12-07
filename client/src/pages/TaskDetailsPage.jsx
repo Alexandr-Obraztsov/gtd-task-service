@@ -1,73 +1,125 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { listContexts } from '../api/contexts';
+import { listProjects } from '../api/projects';
 import { isCancelled, normalizeError } from '../api/errors';
 import { deleteTask, getTask } from '../api/tasks';
 import { useAuth } from '../auth/AuthContext';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage, Spinner } from '../components/Feedback';
-import { STATUS_LABELS, formatDate } from '../utils/format';
+import { INBOX_UPDATED_EVENT } from '../hooks/useInbox';
+import { STATUS_LABELS, formatDate, formatDateTime } from '../utils/format';
+
+// Просрочено: срок уже прошёл, а задача не завершена.
+function isOverdue(task, now = new Date()) {
+  return task.status !== 'done' && task.dueDate != null && new Date(task.dueDate) < now;
+}
 
 export default function TaskDetailsPage() {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [state, setState] = useState({ loading: true, task: null, contextName: null, error: null });
+  const [state, setState] = useState({ loading: true, task: null, contextName: null, projectName: null, error: null });
   const [reloadKey, setReloadKey] = useState(0);
   const [deleteError, setDeleteError] = useState(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    setState({ loading: true, task: null, contextName: null, error: null });
-    Promise.all([getTask(id, controller.signal), listContexts(controller.signal).catch(() => [])])
-      .then(([task, contexts]) => {
+    setState({ loading: true, task: null, contextName: null, projectName: null, error: null });
+    // Контексты и проекты нужны только для имён: их отсутствие не мешает карточке.
+    Promise.all([
+      getTask(id, controller.signal),
+      listContexts(controller.signal).catch(() => []),
+      listProjects({ limit: 100 }, controller.signal).then((result) => result.items).catch(() => []),
+    ])
+      .then(([task, contexts, projects]) => {
         const context = contexts.find((item) => item.id === task.contextId);
-        setState({ loading: false, task, contextName: context?.name ?? null, error: null });
+        const project = projects.find((item) => item.id === task.projectId);
+        setState({ loading: false, task, contextName: context?.name ?? null, projectName: project?.name ?? null, error: null });
       })
       .catch((error) => {
         if (!isCancelled(error)) {
-          setState({ loading: false, task: null, contextName: null, error: normalizeError(error) });
+          setState({ loading: false, task: null, contextName: null, projectName: null, error: normalizeError(error) });
         }
       });
     return () => controller.abort();
   }, [id, reloadKey]);
 
   const handleDelete = useCallback(async () => {
-    if (!window.confirm('Удалить задачу безвозвратно?')) return;
+    setConfirmingDelete(false);
     try {
       await deleteTask(id);
+      window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
       navigate('/tasks');
     } catch (error) {
       setDeleteError(normalizeError(error));
     }
   }, [id, navigate]);
 
-  const { loading, task, contextName, error } = state;
+  const { loading, task, contextName, projectName, error } = state;
   if (loading) return <Spinner label="Загружаем задачу…" />;
+
+  const backLink = (
+    <p>
+      <Link to="/tasks" data-testid="task-details-back">
+        ← К списку задач
+      </Link>
+    </p>
+  );
+
   if (error) {
+    // 404 и 403 повтором не исправить: задача не существует или чужая.
+    const canRetry = error.status !== 404 && error.status !== 403;
     return (
       <>
-        <ErrorMessage error={error} onRetry={error.status === 404 ? undefined : () => setReloadKey((key) => key + 1)} />
-        <Link to="/tasks">← К списку задач</Link>
+        {backLink}
+        <ErrorMessage error={error} onRetry={canRetry ? () => setReloadKey((key) => key + 1) : undefined} />
       </>
     );
   }
 
+  const overdue = isOverdue(task);
+
   return (
     <article className="card">
-      <p>
-        <Link to="/tasks">← К списку задач</Link>
-      </p>
+      {backLink}
       <h1>{task.title}</h1>
-      <span className={`badge badge-${task.status}`}>{STATUS_LABELS[task.status]}</span>
+      <div className="row-wrap badges-row">
+        <span className={`badge badge-${task.status}`}>{STATUS_LABELS[task.status]}</span>
+        {overdue && (
+          <span className="badge badge-overdue" data-testid="task-details-overdue">
+            Просрочено: {formatDate(task.dueDate)}
+          </span>
+        )}
+      </div>
       <dl className="details">
         <dt>Заметки</dt>
         <dd>{task.notes || '—'}</dd>
         <dt>Контекст</dt>
-        <dd>{contextName ?? '—'}</dd>
+        <dd>{contextName ? <span className="tag tag--context">{contextName}</span> : '—'}</dd>
+        <dt>Проект</dt>
+        <dd>
+          {task.projectId ? (
+            <Link
+              className="tag tag--project"
+              to={`/projects/${task.projectId}`}
+              data-testid="task-details-project"
+            >
+              {projectName ?? `Проект #${task.projectId}`}
+            </Link>
+          ) : (
+            '—'
+          )}
+        </dd>
+        <dt>Ждём</dt>
+        <dd data-testid="task-details-waiting">{task.waitingFor || '—'}</dd>
         <dt>Срок</dt>
         <dd>{formatDate(task.dueDate)}</dd>
         <dt>Напоминание</dt>
         <dd>{formatDate(task.remindAt)}</dd>
+        <dt>Выполнено</dt>
+        <dd data-testid="task-details-completed">{task.completedAt ? formatDateTime(task.completedAt) : '—'}</dd>
         <dt>Создана</dt>
         <dd>{formatDate(task.createdAt)}</dd>
         <dt>Изменена</dt>
@@ -75,15 +127,23 @@ export default function TaskDetailsPage() {
       </dl>
       {deleteError && <ErrorMessage error={deleteError} />}
       <div className="actions">
-        <Link className="btn btn-primary" to={`/tasks/${task.id}/edit`}>
+        <Link className="btn btn-primary" to={`/tasks/${task.id}/edit`} data-testid="task-details-edit">
           Редактировать
         </Link>
-        {user.role === 'admin' && (
-          <button type="button" className="btn btn-danger" onClick={handleDelete}>
+        {(user?.role === 'admin' || task.ownerId === user?.id) && (
+          <button type="button" className="btn btn-danger" onClick={() => setConfirmingDelete(true)} data-testid="task-details-delete">
             Удалить
           </button>
         )}
       </div>
+      {confirmingDelete && (
+        <ConfirmDialog
+          title="Удалить задачу?"
+          message={`Задача «${task.title}» будет удалена безвозвратно.`}
+          onConfirm={handleDelete}
+          onCancel={() => setConfirmingDelete(false)}
+        />
+      )}
     </article>
   );
 }

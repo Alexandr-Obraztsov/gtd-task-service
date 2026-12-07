@@ -1,0 +1,72 @@
+name: CI
+
+# Каждый push в любую ветку и каждый pull request: тесты и механические
+# проверки сервера, тесты клиента. Деплой — в deploy.yml.
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  backend:
+    name: Сервер — ESLint, тесты и проверки покрытия
+    runs-on: ubuntu-latest
+    env:
+      # Изолированная тестовая база (контракт C3); создаётся автоматически при прогоне
+      TEST_DATABASE_URL: postgres://gtd:gtd_dev_password@127.0.0.1:5432/gtd_test
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gtd
+          POSTGRES_PASSWORD: gtd_dev_password
+          POSTGRES_DB: gtd
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gtd"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Установка зависимостей
+        run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: Тесты (Jest + supertest, с покрытием)
+        run: npm run test:ci
+      - name: Покрытие маршрутов тестами
+        run: npm run check:api-coverage
+      - name: Полнота OpenAPI
+        run: npm run check:openapi
+
+  client:
+    name: Клиент — Vitest и покрытие интерфейса
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Установка зависимостей
+        run: npm --prefix client ci
+      - name: Тесты (Vitest + Testing Library)
+        run: npm --prefix client test
+      - name: Покрытие интерактивных элементов тестами
+        run: npm --prefix client run check:ui-coverage

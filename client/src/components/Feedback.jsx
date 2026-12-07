@@ -10,11 +10,11 @@ export function Spinner({ label = 'Загрузка…' }) {
 
 export function ErrorMessage({ error, onRetry }) {
   return (
-    <div className="state state-error" role="alert">
+    <div className="state state-error" role="alert" data-testid="error-message">
       <strong>Не удалось выполнить запрос</strong>
       <p>{error.message}</p>
       {onRetry && (
-        <button type="button" className="btn" onClick={onRetry}>
+        <button type="button" className="btn" onClick={onRetry} data-testid="feedback-retry">
           Повторить
         </button>
       )}

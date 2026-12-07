@@ -5,13 +5,8 @@ function compact(params) {
   return Object.fromEntries(Object.entries(params).filter(([, value]) => value !== '' && value != null));
 }
 
-export async function listTasks({ q, status, limit, offset }, signal) {
-  const { data } = await http.get('/tasks', { params: compact({ q, status, limit, offset }), signal });
-  return data;
-}
-
-export async function listDueReminders(signal) {
-  const { data } = await http.get('/tasks/reminders/due', { params: { limit: 5 }, signal });
+export async function listTasks({ q, status, contextId, projectId, limit, offset }, signal) {
+  const { data } = await http.get('/tasks', { params: compact({ q, status, contextId, projectId, limit, offset }), signal });
   return data;
 }
 

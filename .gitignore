@@ -10,3 +10,19 @@ logs/
 ~$*
 reports/**/main.log
 reports/**/main.pdf
+
+# секреты сервера, создаются при развёртывании
+.credentials
+.telegram
+reports/**/report.tex
+reports/**/report.log
+reports/**/report.pdf
+
+# сквозные тесты: результаты прогонов и отчёт Playwright
+e2e/.results/
+playwright-report/
+
+# служебные материалы оркестратора не входят в репозиторий
+.orchestrator/
+.codegraph/
+client/coverage/

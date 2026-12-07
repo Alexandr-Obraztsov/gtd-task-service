@@ -1,0 +1,46 @@
+/* Страница «Пользователи» — стили только этой страницы. */
+.users-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  background: var(--paper);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--sh);
+}
+
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--paper);
+}
+
+.users-table th,
+.users-table td {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--hairline);
+  vertical-align: top;
+}
+
+.users-table thead th {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  border-bottom: var(--bw) solid var(--ink);
+}
+
+.users-table tbody tr:last-child td { border-bottom: none; }
+.users-table tbody tr:hover td { background: var(--yellow-soft); }
+
+.users-email {
+  font-weight: 600;
+  min-width: 220px;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.users-actions { display: flex; flex-direction: column; gap: 10px; }
+.users-role-change { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.users-role-change select { max-width: 170px; }

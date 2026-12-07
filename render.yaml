@@ -1,5 +1,5 @@
 # Render Blueprint: веб-сервис Node (API) + PostgreSQL.
-# Деплой: Render Dashboard -> New -> Blueprint -> выбрать репозиторий, ветку kr22.
+# Деплой: Render Dashboard -> New -> Blueprint -> выбрать репозиторий, ветку course-project.
 databases:
   - name: gtd-postgres
     plan: free
