@@ -46,7 +46,7 @@
     "winston-loki": "^6.1.7"
   },
   "engines": {
-    "node": ">=20"
+    "node": "24.x"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -98,7 +98,7 @@ const config = Object.freeze({
   databaseSsl: readBoolean('DATABASE_SSL', false),
   corsOrigins: readList('CORS_ORIGINS'),
   bodyLimit: process.env.BODY_LIMIT || '10kb',
-  logDir: path.resolve(__dirname, '../..', process.env.LOG_DIR || 'logs'),
+  logDir: path.resolve(__dirname, '../..', process.env.LOG_DIR || (process.env.VERCEL ? '/tmp/logs' : 'logs')),
   logLevel: process.env.LOG_LEVEL || (nodeEnv === 'production' ? 'info' : 'debug'),
   release: readOptional('RELEASE') || readOptional('APP_VERSION') || readOptional('RENDER_GIT_COMMIT') || 'local',
   logtail: Object.freeze({

@@ -1,10 +1,10 @@
-const path = require('node:path');
 const { Router } = require('express');
 const helmet = require('helmet');
 const swaggerUi = require('swagger-ui-express');
 const validate = require('../middleware/validate');
 
-const openApiSpec = require(path.resolve(__dirname, '../../docs/openapi.json'));
+// Статический require нужен для бандлеров (Vercel NFT), чтобы openapi.json попал в сборку.
+const openApiSpec = require('../../docs/openapi.json');
 
 const DOCS_SECURITY_HEADERS = Object.freeze({
   contentSecurityPolicy: {

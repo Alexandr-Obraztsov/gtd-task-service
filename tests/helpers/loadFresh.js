@@ -10,7 +10,7 @@ const BASE_ENV = Object.freeze({
 });
 
 function loadFresh(modulePath, overrides = {}) {
-  const keys = ['COOKIE_SAMESITE', 'DATABASE_SSL', ...Object.keys(BASE_ENV), ...Object.keys(overrides)];
+  const keys = ['COOKIE_PATH', 'COOKIE_SAMESITE', 'DATABASE_SSL', ...Object.keys(BASE_ENV), ...Object.keys(overrides)];
   keys.forEach((key) => delete process.env[key]);
   Object.assign(process.env, BASE_ENV, overrides);
   jest.resetModules();

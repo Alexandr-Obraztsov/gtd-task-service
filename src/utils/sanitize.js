@@ -1,4 +1,11 @@
-const sanitizeHtml = require('sanitize-html');
+let sanitizeHtml = null;
+try {
+  sanitizeHtml = require('sanitize-html');
+} catch (error) {
+  if (error.code !== 'ERR_REQUIRE_ESM') {
+    throw error;
+  }
+}
 
 const STRIP_ALL_TAGS = Object.freeze({
   allowedTags: [],
@@ -8,8 +15,18 @@ const STRIP_ALL_TAGS = Object.freeze({
 
 const UNSANITIZED_KEYS = new Set(['password']);
 
+function stripTagsFallback(text) {
+  return String(text)
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+    .replace(/<\/?[a-zA-Z][^>]*>/g, '');
+}
+
 function stripTags(text) {
-  return sanitizeHtml(text, STRIP_ALL_TAGS);
+  if (sanitizeHtml) {
+    return sanitizeHtml(text, STRIP_ALL_TAGS);
+  }
+  return stripTagsFallback(text);
 }
 
 function sanitizeValue(value, key) {

@@ -6,7 +6,7 @@ const cookieOptions = Object.freeze({
   httpOnly: true,
   secure: config.refreshCookie.secure,
   sameSite: config.refreshCookie.sameSite,
-  path: '/auth',
+  path: process.env.COOKIE_PATH || '/auth',
 });
 
 function setRefreshCookie(res, refreshToken) {
