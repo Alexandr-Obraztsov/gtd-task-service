@@ -44,6 +44,8 @@ export function useInbox({ limit = 20, offset = 0 } = {}) {
   const [reloadKey, setReloadKey] = useState(0);
   const itemsRef = useRef(state.items);
   itemsRef.current = state.items;
+  const totalRef = useRef(state.total);
+  totalRef.current = state.total;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -68,13 +70,23 @@ export function useInbox({ limit = 20, offset = 0 } = {}) {
       const index = itemsRef.current.findIndex((task) => task.id === id);
       const task = itemsRef.current[index];
       if (!task) return;
-      if (flags.optimistic) dispatch({ type: 'remove', id });
+      if (flags.optimistic) {
+        dispatch({ type: 'remove', id });
+        window.dispatchEvent(
+          new CustomEvent(INBOX_UPDATED_EVENT, {
+            detail: { total: Math.max(0, totalRef.current - 1), optimistic: true },
+          }),
+        );
+      }
       try {
         await act();
         if (!flags.optimistic) dispatch({ type: 'remove', id });
         window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
       } catch (error) {
-        if (flags.optimistic) dispatch({ type: 'restore', index, task });
+        if (flags.optimistic) {
+          dispatch({ type: 'restore', index, task });
+          window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
+        }
         fail(error);
       }
     },

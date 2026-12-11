@@ -8,5 +8,8 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: mode === 'profiling' ? { 'react-dom/client': 'react-dom/profiling' } : {},
   },
+  build: {
+    cssTarget: ['chrome61', 'safari13', 'firefox60'],
+  },
   server: { port: 5173, strictPort: true },
 }));

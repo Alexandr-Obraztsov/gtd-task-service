@@ -4,6 +4,7 @@ import { getProject, updateProject } from '../api/projects';
 import { listTasks, patchTask } from '../api/tasks';
 import { isCancelled, normalizeError } from '../api/errors';
 import { EmptyState, ErrorMessage, Spinner } from '../components/Feedback';
+import { INBOX_UPDATED_EVENT } from '../hooks/useInbox';
 import { PROJECT_STATUS_LABELS, STATUS_LABELS, formatDate } from '../utils/format';
 import './ProjectsPage.css';
 
@@ -106,6 +107,7 @@ export default function ProjectDetailsPage() {
     setTaskActionError(null);
     try {
       await patchTask(task.id, changes);
+      window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT));
       // Задача изменилась: обновляем и список, и статистику проекта.
       reloadTasks();
       reloadProject();

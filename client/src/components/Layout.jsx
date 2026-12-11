@@ -66,7 +66,11 @@ function useInboxTotal(status) {
       return undefined;
     }
     let controller;
-    const load = () => {
+    const load = (event) => {
+      if (typeof event?.detail?.total === 'number') {
+        setTotal(event.detail.total);
+        if (event.detail.optimistic) return;
+      }
       controller?.abort(); // предыдущий запрос отменяется, его ответ игнорируется
       controller = new AbortController();
       listTasks({ status: 'inbox', limit: 1 }, controller.signal)

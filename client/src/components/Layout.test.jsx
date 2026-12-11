@@ -186,6 +186,17 @@ test('счётчик входящих перечитывается по собы
   expect(mocks.listTasks).toHaveBeenCalledTimes(2);
 });
 
+test('счётчик входящих сразу обновляется по оптимистичному событию разбора', async () => {
+  renderLayout('/', {}, { inboxTotal: 1 });
+  expect(await screen.findByTestId('layout-inbox-count')).toHaveTextContent('1');
+
+  act(() => {
+    window.dispatchEvent(new CustomEvent(INBOX_UPDATED_EVENT, { detail: { total: 0, optimistic: true } }));
+  });
+  expect(screen.queryByTestId('layout-inbox-count')).not.toBeInTheDocument();
+  expect(mocks.listTasks).toHaveBeenCalledTimes(1);
+});
+
 test('колокольчик показывает счётчик непрочитанных из useNotifications', () => {
   renderLayout('/', {}, { unreadCount: 5 });
   expect(screen.getByTestId('notification-center-count')).toHaveTextContent('5');

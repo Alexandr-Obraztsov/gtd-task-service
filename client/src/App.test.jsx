@@ -52,6 +52,7 @@ beforeEach(() => {
 // каждый маршрут рендерит свою страницу (требование 5): [маршрут, testid страницы]
 const ROUTE_TO_TESTID = [
   ['/', 'home-tasks-link'],
+  ['/today', 'home-tasks-link'],
   ['/inbox', 'inbox-root'],
   ['/tasks', 'tasks-quick-add-form'],
   ['/tasks/new', 'task-form'],

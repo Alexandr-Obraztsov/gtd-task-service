@@ -259,6 +259,8 @@ a.tag:hover {
 /* ---------- Карточки и заголовок страницы ---------- */
 
 .card {
+  position: relative;
+  z-index: 1;
   background: var(--paper);
   border: var(--bw) solid var(--ink);
   border-radius: var(--r);
@@ -358,6 +360,8 @@ a.tag:hover {
 /* ---------- Список задач: карточка с цветной гранью ---------- */
 
 .task-list {
+  position: relative;
+  z-index: 1;
   list-style: none;
   display: grid;
   gap: 12px;
